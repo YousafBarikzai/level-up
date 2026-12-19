@@ -1,0 +1,13 @@
+import { useUiStore } from '../../store/useUiStore'
+import { QuestFormSheet } from '../../features/quests/QuestForm'
+import { SkillFormSheet } from '../../features/skills/SkillForm'
+
+export function SheetHost() {
+  const sheet = useUiStore((s) => s.sheet)
+  const close = useUiStore((s) => s.closeSheet)
+  const openSkill = useUiStore((s) => s.openSkill)
+  if (!sheet) return null
+  if (sheet.type === 'quest')
+    return <QuestFormSheet key={sheet.questId ?? 'new'} questId={sheet.questId} skillId={sheet.skillId} onClose={close} onSwitchToSkill={() => openSkill()} />
+  return <SkillFormSheet key={sheet.skillId ?? 'new'} skillId={sheet.skillId} onClose={close} />
+}
