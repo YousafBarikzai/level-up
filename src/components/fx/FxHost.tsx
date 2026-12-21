@@ -1,6 +1,6 @@
 import { motion } from 'motion/react'
-import { useMemo } from 'react'
-import { useUiStore, type FxEvent } from '../../store/useUiStore'
+import { useEffect, useMemo } from 'react'
+import { useUiStore, type FxEvent, type Flight } from '../../store/useUiStore'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 
 function Burst({ e, reduced }: { e: FxEvent; reduced: boolean }) {
@@ -35,8 +35,54 @@ function Burst({ e, reduced }: { e: FxEvent; reduced: boolean }) {
   )
 }
 
+/** XP orbs travel from the completed quest to the player's bar (or the top of the screen). */
+function Flight({ f, reduced }: { f: Flight; reduced: boolean }) {
+  useEffect(() => {
+    if (reduced) return
+    const target = document.querySelector('[data-xp-target]') as HTMLElement | null
+    const r = target?.getBoundingClientRect()
+    const onScreen = r && r.bottom > 0 && r.top < window.innerHeight
+    const tx = onScreen ? r.left + Math.min(r.width * 0.6, 220) : window.innerWidth / 2
+    const ty = onScreen ? r.top + r.height / 2 : 28
+    const els = Array.from(document.querySelectorAll<HTMLElement>(`[data-flight="${f.id}"] > i`))
+    const anims = els.map((el, i) => {
+      const dx = tx - f.x, dy = ty - f.y
+      const lift = -40 - (i % 3) * 18
+      const side = (i - f.orbs / 2) * 9
+      return el.animate([
+        { transform: 'translate(0,0) scale(.6)', opacity: 0 },
+        { transform: `translate(${side}px, ${lift}px) scale(1)`, opacity: 1, offset: 0.25 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.5)`, opacity: 1, offset: 0.92 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.2)`, opacity: 0 },
+      ], { duration: 780 + i * 45, delay: 180 + i * 35, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' })
+    })
+    let pulsed = false
+    const t = setTimeout(() => {
+      if (pulsed || !target) return
+      pulsed = true
+      target.classList.remove('xp-pulse'); void target.offsetWidth; target.classList.add('xp-pulse')
+      setTimeout(() => target.classList.remove('xp-pulse'), 600)
+    }, 180 + 780 + f.orbs * 25)
+    return () => { clearTimeout(t); anims.forEach((a) => a.cancel()) }
+  }, [f, reduced])
+  if (reduced) return null
+  return (
+    <div className="pointer-events-none fixed z-[69]" style={{ left: f.x, top: f.y }} data-flight={f.id} aria-hidden="true">
+      {Array.from({ length: f.orbs }, (_, i) => (
+        <i key={i} className="absolute block rounded-full" style={{ left: -4, top: -4, width: 8, height: 8, opacity: 0, background: i % 2 ? '#19D9A2' : '#A996FF', boxShadow: `0 0 10px ${i % 2 ? '#19D9A2' : '#A996FF'}` }} />
+      ))}
+    </div>
+  )
+}
+
 export function FxHost() {
   const fx = useUiStore((s) => s.fx)
+  const flights = useUiStore((s) => s.flights)
   const reduced = useReducedMotion()
-  return <>{fx.map((e) => <Burst key={e.id} e={e} reduced={reduced} />)}</>
+  return (
+    <>
+      {fx.map((e) => <Burst key={e.id} e={e} reduced={reduced} />)}
+      {flights.map((f) => <Flight key={f.id} f={f} reduced={reduced} />)}
+    </>
+  )
 }

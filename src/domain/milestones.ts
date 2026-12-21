@@ -1,7 +1,7 @@
 import type { GameState } from './types'
 import { levelFromXp } from './levels'
 import { longestStreak } from './streaks'
-import { playerXp, skillXpMap } from './progress'
+import { totalXp, skillXpMap } from './progress'
 
 export interface MilestoneDef {
   id: string
@@ -14,7 +14,7 @@ export interface MilestoneDef {
 
 const quests = (n: number): MilestoneDef['measure'] => (s) => [s.completions.length, n]
 const streak = (n: number): MilestoneDef['measure'] => (s) => [longestStreak(s.completions), n]
-const playerLv = (n: number): MilestoneDef['measure'] => (s) => [levelFromXp(playerXp(s.completions)).level, n]
+const playerLv = (n: number): MilestoneDef['measure'] => (s) => [levelFromXp(totalXp(s)).level, n]
 const bestSkillLv = (n: number): MilestoneDef['measure'] => (s) => {
   const xp = Object.values(skillXpMap(s.completions))
   return [xp.length ? Math.max(...xp.map((x) => levelFromXp(x).level)) : 1, n]

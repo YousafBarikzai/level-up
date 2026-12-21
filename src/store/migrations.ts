@@ -1,6 +1,9 @@
 import type { GameState } from '../domain/types'
+import { levelFromXp } from '../domain/levels'
+import { skillXpMap } from '../domain/progress'
+import { SKILL_MILESTONES, badgeId } from '../domain/skillpath'
 
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 export const defaultSettings = {
   weekStartsOn: 1 as const,
@@ -8,6 +11,8 @@ export const defaultSettings = {
   haptics: true,
   reducedMotion: 'system' as const,
 }
+
+export const defaultCosmetics = { theme: 'aurora', nova: 'aurora' }
 
 export function emptyState(): GameState {
   return {
@@ -17,13 +22,28 @@ export function emptyState(): GameState {
     quests: {},
     completions: [],
     seenMilestones: [],
+    bosses: {},
+    challenges: {},
+    cosmetics: { ...defaultCosmetics },
+    plusDemo: false,
+    seenBadges: [],
   }
 }
 
 type Migration = (s: any) => any
 /** Ordered map: key = version the migration upgrades *from*. */
 const migrations: Record<number, Migration> = {
-  // 1: (s) => ({ ...s, newField: [], schemaVersion: 2 }),
+  // v1 -> v2: bosses, challenges, cosmetics, Plus preview. Badges already earned are marked as seen
+  // so existing players are not flooded with unlock animations for progress they already made.
+  1: (s) => {
+    const xp = skillXpMap(Array.isArray(s.completions) ? s.completions : [])
+    const seenBadges: string[] = []
+    for (const id of Object.keys(s.skills ?? {})) {
+      const lvl = levelFromXp(xp[id] ?? 0).level
+      for (const m of SKILL_MILESTONES) if (lvl >= m.level) seenBadges.push(badgeId(id, m.level))
+    }
+    return { ...s, schemaVersion: 2, bosses: {}, challenges: {}, cosmetics: { ...defaultCosmetics }, plusDemo: false, seenBadges }
+  },
 }
 
 /** Validate + upgrade arbitrary stored/imported data. Throws on unusable input. */
@@ -51,5 +71,10 @@ export function migrate(input: any): GameState {
     quests: s.quests,
     completions: s.completions,
     seenMilestones: Array.isArray(s.seenMilestones) ? s.seenMilestones : [],
+    bosses: s.bosses && typeof s.bosses === 'object' ? s.bosses : {},
+    challenges: s.challenges && typeof s.challenges === 'object' ? s.challenges : {},
+    cosmetics: { ...defaultCosmetics, ...(s.cosmetics ?? {}) },
+    plusDemo: !!s.plusDemo,
+    seenBadges: Array.isArray(s.seenBadges) ? s.seenBadges : [],
   }
 }

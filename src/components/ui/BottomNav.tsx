@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { Activity, Hexagon, House, Swords, User } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useQuestViews } from '../../hooks/useQuestViews'
@@ -14,6 +14,8 @@ const TABS = [
 
 export function BottomNav() {
   const reduced = useReducedMotion()
+  const { pathname } = useLocation()
+  const hub = ['/bosses', '/challenges'].some((p) => pathname.startsWith(p))
   const available = useQuestViews().filter((v) => v.status === 'available').length
   return (
     <nav aria-label="Main" className="relative z-20 shrink-0 border-t border-line bg-s1" style={{ paddingBottom: 'var(--sab)' }}>
@@ -21,7 +23,9 @@ export function BottomNav() {
         {TABS.map(({ to, label, Icon }) => (
           <li key={to} className="flex-1">
             <NavLink to={to} end={to === '/'} aria-label={to === '/quests' && available > 0 ? `Quests, ${available} available` : label} className="press relative flex h-full flex-col items-center justify-center gap-0.5">
-              {({ isActive }) => (
+              {({ isActive: a }) => {
+                const isActive = to === '/quests' ? a || hub : a
+                return (
                 <>
                   {isActive && (
                     <motion.span
@@ -39,7 +43,7 @@ export function BottomNav() {
                   </span>
                   <span className={`text-[0.6875rem] font-semibold ${isActive ? 'text-ink' : 'text-ink3'}`}>{label}</span>
                 </>
-              )}
+              )}}
             </NavLink>
           </li>
         ))}

@@ -39,3 +39,15 @@ XP and levels are never stored; they are derived from the log of completions, so
 - Streak bonus: +2% per streak day, capped at +30%.
 - The player earns the quest XP once; each linked skill earns the full amount.
 - Daily quests reset at local midnight, weekly quests at the start of your chosen week.
+
+
+## V2: Nova, Boss Battles, Challenges, Showcase
+
+- **Nova** is an original animated companion that evolves with your level (Spark, Glow, Flare, Prime, Supernova), reacts to quests and speaks now and then.
+- **Cinematics:** level-up (about 4.6 s), boss victory, gold achievement banner and skill level-up. Tap anywhere, press Esc or tap Skip to dismiss immediately. Reduced motion is respected.
+- **Boss Battles** (Quests > Bosses): health, objective and XP reward are derived from the completion log, so undo heals the boss. Custom bosses supported.
+- **Challenges** (Quests > Challenges): peer-to-peer links and codes (`LU1.` / `LU1R.`). Results are self-reported and never verified. There is no server. `ChallengeTransport` in `src/domain/challenges.ts` is the seam for real-time multiplayer later.
+- **Showcase Mode** (Profile > Showcase Mode): isolated in-memory sample profile with demo tools. It never writes to storage; exit restores your real data.
+- **Level Up Plus** (Profile > Plus preview): a clearly labelled product preview. No payments, nothing is sold.
+- **Profile:** favourite skill, longest streak, skill badges, cosmetic themes (Aurora, Ember, Tide, plus Void and Solar in Plus demo), shareable stats card (native share, download or copy fallback).
+- Data schema is now v2. V1 saves migrate automatically on first load.

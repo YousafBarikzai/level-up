@@ -1,5 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
-import { Download, Upload, RotateCcw, Smartphone, Pencil } from 'lucide-react'
+import { Download, Upload, RotateCcw, Smartphone, Pencil, Share2, Palette, Sparkles, Presentation } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Nova } from '../../components/fx/Nova'
+import { ShareStatsSheet } from './ShareStatsSheet'
+import { AppearanceSheet } from './AppearanceSheet'
+import { novaStage } from '../../domain/cosmetics'
+import { skillXpMap, totalXp } from '../../domain/progress'
+import { SKILL_MILESTONES } from '../../domain/skillpath'
+import { bossProgress } from '../../domain/bosses'
 import { Screen } from '../../components/ui/Screen'
 import { Avatar } from '../../components/ui/Avatar'
 import { LevelCrest } from '../../components/ui/Progress'
@@ -14,7 +22,6 @@ import { useGameStore } from '../../store/useGameStore'
 import { useUiStore } from '../../store/useUiStore'
 import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { isMilestoneLevel, levelFromXp, rankForLevel } from '../../domain/levels'
-import { playerXp } from '../../domain/progress'
 import { longestStreak } from '../../domain/streaks'
 import { MILESTONES, unlockedMilestones } from '../../domain/milestones'
 import { AVATAR_ICONS } from '../../domain/presets'
@@ -31,10 +38,16 @@ export function ProfileScreen() {
   const [resetText, setResetText] = useState('')
   const [importErr, setImportErr] = useState('')
   const [showHowTo, setShowHowTo] = useState(false)
+  const [sharing, setSharing] = useState(false)
+  const [looks, setLooks] = useState(false)
 
-  const xp = playerXp(completions)
+  const xp = totalXp(state)
   const info = useMemo(() => levelFromXp(xp), [xp])
   const unlocked = unlockedMilestones(state)
+  const sx = skillXpMap(completions)
+  const fav = Object.values(skills).sort((a, b) => (sx[b.id] ?? 0) - (sx[a.id] ?? 0))[0]
+  const stage = novaStage(info.level)
+  const beaten = Object.values(state.bosses).filter((b) => bossProgress(b, state).defeated).length
   if (!profile) return null
   const s = profile.settings
 
@@ -56,22 +69,57 @@ export function ProfileScreen() {
 
   return (
     <Screen title="Profile" right={<button type="button" onClick={() => setEditing(true)} className="press flex h-11 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold text-violet-soft"><Pencil size={16} /> Edit</button>}>
-      <section className="card flex items-center gap-4 p-4">
-        <Avatar icon={profile.avatarIcon} color={profile.avatarColor} size={64} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[1.25rem] font-bold leading-tight">{profile.name}</p>
-          <p className="micro mt-1 !text-gold">{rankForLevel(info.level)}</p>
-          <p className="num mt-1 text-[0.8125rem] text-ink2">{xp.toLocaleString()} XP total</p>
+      <section className="card relative overflow-hidden p-4" aria-label="Player card">
+        <div className="flex items-center gap-4">
+          <Avatar icon={profile.avatarIcon} color={profile.avatarColor} size={64} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[1.25rem] font-bold leading-tight">{profile.name}</p>
+            <p className="micro mt-1 !text-gold">{rankForLevel(info.level)}</p>
+            <p className="num mt-1 text-[0.8125rem] text-ink2">{xp.toLocaleString()} XP total</p>
+          </div>
+          <LevelCrest level={info.level} size={64} gold={isMilestoneLevel(info.level)} />
         </div>
-        <LevelCrest level={info.level} size={64} gold={isMilestoneLevel(info.level)} />
+        <div className="mt-3 flex items-center gap-3 rounded-[14px] bg-s2 p-2.5">
+          <Nova size={52} stage={stage.stage} skin={state.cosmetics.nova} mood="proud" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[0.8125rem] text-ink3">Companion</p>
+            <p className="font-semibold leading-tight">Nova · {stage.name}</p>
+          </div>
+          <Button variant="secondary" className="!h-10" onClick={() => setLooks(true)}><Palette size={16} /> Look</Button>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <Button onClick={() => setSharing(true)}><Share2 size={17} /> Share stats</Button>
+          <Link to="/plus" className="press inline-flex h-11 items-center justify-center gap-2 rounded-[14px] border border-gold/40 bg-gold/10 text-[0.9375rem] font-semibold text-gold"><Sparkles size={17} /> Plus preview</Link>
+        </div>
       </section>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <StatTile icon={<Icon name="Zap" />} tint="var(--color-emerald)" value={xp.toLocaleString()} label="total XP" />
-        <StatTile icon={<Icon name="CheckCheck" />} value={completions.length} label="quests completed" />
+        <StatTile icon={<Icon name="Star" />} tint="var(--color-gold)" value={fav && (sx[fav.id] ?? 0) > 0 ? fav.name : '—'} label="favourite skill" />
         <StatTile icon={<Icon name="Flame" />} tint="var(--color-gold)" value={longestStreak(completions)} label="longest streak" />
-        <StatTile icon={<Icon name="Target" />} value={Object.keys(skills).length} label="skills" />
+        <StatTile icon={<Icon name="CheckCheck" />} value={completions.length} label="quests completed" />
+        <StatTile icon={<Icon name="Sword" />} tint="#FF8E99" value={beaten} label="bosses defeated" />
       </div>
+
+      {state.seenBadges.length > 0 && (
+        <section className="mt-7" aria-label="Skill badges">
+          <SectionHeader title={`Skill badges · ${state.seenBadges.length}`} />
+          <ul className="hscroll scroll-px-4 -mx-4 flex gap-2.5 px-4 pb-1">
+            {state.seenBadges.map((id) => {
+              const [, sid, lv] = id.split(':')
+              const sk = skills[sid]
+              const m = SKILL_MILESTONES.find((x) => x.level === Number(lv))
+              if (!sk || !m) return null
+              return (
+                <li key={id} className="card flex w-[132px] shrink-0 snap-start flex-col items-center gap-1.5 p-3 text-center">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-[12px]" style={{ background: `${sk.color}22`, color: sk.color, border: `1.5px solid ${sk.color}` }}><Icon name={sk.icon} size={22} /></span>
+                  <span className="w-full truncate text-[0.8125rem] font-semibold">{sk.name}</span>
+                  <span className="micro !text-gold">{m.title}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="mt-7" aria-label="Milestones">
         <SectionHeader title={`Milestones · ${unlocked.length}/${MILESTONES.length}`} />
@@ -101,16 +149,19 @@ export function ProfileScreen() {
               <Smartphone size={18} /> Install app on home screen
             </Button>
           )}
+          <Button variant="secondary" full onClick={() => { state.enterShowcase(); toast({ kind: 'info', title: 'Showcase Mode', subtitle: 'Sample data. Your real progress is untouched.' }, 3500) }}><Presentation size={18} /> Showcase Mode (demo)</Button>
           <Button variant="secondary" full onClick={exportData}><Download size={18} /> Export backup</Button>
           <Button variant="secondary" full onClick={() => fileRef.current?.click()}><Upload size={18} /> Import backup</Button>
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => onImport(e.target.files?.[0])} aria-label="Choose backup file" />
           {importErr && <p role="alert" className="text-[0.8125rem] text-danger">{importErr}</p>}
           <Button variant="danger" full onClick={() => { setResetText(''); setResetOpen(true) }}><RotateCcw size={18} /> Reset all data</Button>
         </div>
-        <p className="mt-4 text-center text-[0.75rem] text-ink3">Level Up v1.0 · Your data is stored on this device only</p>
+        <p className="mt-4 text-center text-[0.75rem] text-ink3">Level Up v2.0 · Your data is stored on this device only</p>
       </section>
 
       <EditProfileSheet open={editing} onClose={() => setEditing(false)} />
+      <ShareStatsSheet open={sharing} onClose={() => setSharing(false)} />
+      <AppearanceSheet open={looks} onClose={() => setLooks(false)} />
 
       <ConfirmDialog
         open={resetOpen} title="Reset everything?" confirmLabel="Erase all data"

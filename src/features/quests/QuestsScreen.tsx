@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { Screen } from '../../components/ui/Screen'
 import { Button, Chip, EmptyState } from '../../components/ui/primitives'
 import { QuestCard } from './QuestCard'
+import { QuestHub } from '../../components/ui/QuestHub'
 import { useQuestViews, type QuestView } from '../../hooks/useQuestViews'
 import { useGameStore } from '../../store/useGameStore'
 import { useUiStore } from '../../store/useUiStore'
@@ -46,6 +47,7 @@ export function QuestsScreen() {
 
   return (
     <Screen title="Quests">
+      <QuestHub />
       <div role="tablist" aria-label="Quest filter" className="hscroll scroll-px-4 sticky top-0 z-10 -mx-4 flex gap-2 bg-bg/95 px-4 pb-3 pt-1">
         {FILTERS.map((f) => (
           <Chip key={f.v} active={filter === f.v} onClick={() => setFilter(f.v)} role="tab" aria-selected={filter === f.v}>{f.label}</Chip>

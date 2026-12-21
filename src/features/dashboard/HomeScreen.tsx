@@ -14,7 +14,11 @@ import { useUiStore } from '../../store/useUiStore'
 import { useQuestViews } from '../../hooks/useQuestViews'
 import { useToday } from '../../hooks/useToday'
 import { isMilestoneLevel, levelFromXp, rankForLevel } from '../../domain/levels'
-import { playerXp, skillXpMap } from '../../domain/progress'
+import { totalXp, skillXpMap } from '../../domain/progress'
+import { bossProgress } from '../../domain/bosses'
+import { NovaCompanion } from '../../components/fx/Nova'
+import { BossArt } from '../../components/ui/BossArt'
+import { HpBar } from '../bosses/BossCard'
 import { currentStreak } from '../../domain/streaks'
 import { MILESTONES, unlockedMilestones } from '../../domain/milestones'
 import { MilestoneBadge } from '../milestones/MilestoneBadge'
@@ -30,7 +34,11 @@ export function HomeScreen() {
   const openQuest = useUiStore((s) => s.openQuest)
   const openSkill = useUiStore((s) => s.openSkill)
 
-  const info = useMemo(() => levelFromXp(playerXp(completions)), [completions])
+  const bosses = useGameStore((s) => s.bosses)
+  const quests = useGameStore((s) => s.quests)
+  const xpTotal = totalXp(state)
+  const info = useMemo(() => levelFromXp(xpTotal), [xpTotal])
+  const activeBoss = useMemo(() => Object.values(bosses).map((b) => ({ b, p: bossProgress(b, { completions, quests }) })).filter((r) => !r.p.defeated).sort((a, b) => a.p.hp - b.p.hp)[0], [bosses, completions, quests])
   const streak = useMemo(() => currentStreak(completions, today), [completions, today])
   const doneToday = completions.some((c) => c.date === today)
   const xpToday = completions.filter((c) => c.date === today).reduce((s, c) => s + c.xp, 0)
@@ -53,7 +61,7 @@ export function HomeScreen() {
   return (
     <Screen title="Level Up" right={<span className="num text-[0.8125rem] font-semibold text-ink3">{new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</span>}>
       {/* Player card */}
-      <section className="card relative overflow-hidden p-4" aria-label="Player">
+      <section className="card relative overflow-hidden p-4" aria-label="Player" data-xp-target>
         <div className="flex items-center gap-3.5">
           <Avatar icon={profile.avatarIcon} color={profile.avatarColor} size={52} />
           <div className="min-w-0 flex-1">
@@ -71,7 +79,9 @@ export function HomeScreen() {
         </div>
       </section>
 
-      <div className="mt-3 grid grid-cols-3 gap-3">
+      <div className="mt-1"><NovaCompanion /></div>
+
+      <div className="mt-1 grid grid-cols-3 gap-3">
         <StatTile
           icon={<Flame size={20} style={streak > 0 && doneToday ? { animation: 'flame 0.9s ease-out' } : undefined} />}
           tint={streak > 0 ? (doneToday ? 'var(--color-gold)' : 'var(--color-emerald)') : 'var(--color-ink3)'}
@@ -102,6 +112,20 @@ export function HomeScreen() {
           </div>
         )}
       </section>
+
+      {activeBoss && (
+        <section className="mt-7" aria-label="Boss battle">
+          <SectionHeader title="Boss battle" action={<Link to="/bosses" className="press -mr-2 flex h-11 items-center px-2 text-[0.8125rem] font-semibold text-violet-soft">All bosses</Link>} />
+          <Link to="/bosses" className="card press flex items-center gap-3 p-3.5" style={{ background: `radial-gradient(90% 140% at 8% 20%, ${activeBoss.b.color}22, transparent 62%), var(--color-s1)` }}>
+            <BossArt art={activeBoss.b.art} color={activeBoss.b.color} size={64} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold leading-tight">{activeBoss.b.name}</p>
+              <div className="mb-1.5 mt-1 flex justify-between text-[0.8125rem]"><span className="num font-semibold text-[#FF8E99]">HP {Math.round(activeBoss.p.hp * 100)}%</span><span className="num text-ink3">{activeBoss.p.label}</span></div>
+              <HpBar hp={activeBoss.p.hp} color={activeBoss.b.color} label={`${activeBoss.b.name} health`} />
+            </div>
+          </Link>
+        </section>
+      )}
 
       {/* Skills overview */}
       <section className="mt-7" aria-label="Skills">

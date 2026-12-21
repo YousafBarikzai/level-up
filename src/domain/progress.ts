@@ -1,10 +1,17 @@
-import type { Completion, GameState } from './types'
+import type { Boss, Completion, GameState, Quest } from './types'
 import { levelFromXp, type LevelInfo } from './levels'
+import { bossBonusXp } from './bosses'
 
-/** Player XP counts each completion once. */
-export function playerXp(completions: Completion[]): number {
-  return completions.reduce((s, c) => s + c.xp, 0)
+type XpState = { completions: Completion[]; bosses?: Record<string, Boss>; quests?: Record<string, Quest> }
+
+/** Player XP = every completion once + rewards of defeated bosses. All derived from the log. */
+export function playerXp(completions: Completion[], extra?: Omit<XpState, 'completions'>): number {
+  const base = completions.reduce((s, c) => s + c.xp, 0)
+  if (!extra?.bosses) return base
+  return base + bossBonusXp({ bosses: extra.bosses, completions, quests: extra.quests ?? {} })
 }
+
+export const totalXp = (s: XpState) => playerXp(s.completions, { bosses: s.bosses, quests: s.quests })
 
 /** Skill XP: every linked skill receives the full awarded XP. */
 export function skillXpMap(completions: Completion[]): Record<string, number> {
@@ -13,8 +20,8 @@ export function skillXpMap(completions: Completion[]): Record<string, number> {
   return m
 }
 
-export function playerLevel(completions: Completion[]): LevelInfo {
-  return levelFromXp(playerXp(completions))
+export function playerLevel(s: XpState): LevelInfo {
+  return levelFromXp(totalXp(s))
 }
 
 export function skillLevel(completions: Completion[], skillId: string): LevelInfo {
@@ -26,9 +33,9 @@ export interface LevelSnapshot {
   skills: Record<string, number>
 }
 
-export function snapshotLevels(state: Pick<GameState, 'completions' | 'skills'>): LevelSnapshot {
+export function snapshotLevels(state: Pick<GameState, 'completions' | 'skills'> & Partial<Pick<GameState, 'bosses' | 'quests'>>): LevelSnapshot {
   const xp = skillXpMap(state.completions)
   const skills: Record<string, number> = {}
   for (const id of Object.keys(state.skills)) skills[id] = levelFromXp(xp[id] ?? 0).level
-  return { player: playerLevel(state.completions).level, skills }
+  return { player: playerLevel(state).level, skills }
 }
