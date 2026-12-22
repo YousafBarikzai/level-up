@@ -8,15 +8,15 @@ import { MyNova } from '../../components/fx/Nova'
 import { Balance, CollectionNav } from './CollectionNav'
 import { ItemTile } from './ItemTile'
 import { ItemSheet } from './ItemSheet'
-import { COLLECTIONS, equipped, ITEMS, NOVA_SLOTS, owns, RARITY_COLOR, type Item, type Rarity } from '../../domain/items'
+import { COLLECTIONS, equipped, ITEMS, NOVA_SLOTS, owns, SHIP_SLOTS, RARITY_COLOR, type Item, type Rarity } from '../../domain/items'
 import { defeatedBossIds } from '../../domain/bosses'
 import { completedCampaignIds } from '../../domain/campaigns'
 import { MILESTONES, unlockedMilestones } from '../../domain/milestones'
 import { wonChallenges } from '../../domain/challenges'
 import { useGameStore } from '../../store/useGameStore'
 
-type Tab = 'all' | 'nova' | 'player' | 'trophies' | 'collections'
-const TABS: { key: Tab; label: string }[] = [{ key: 'all', label: 'All' }, { key: 'nova', label: 'Companion' }, { key: 'player', label: 'Profile' }, { key: 'trophies', label: 'Trophies' }, { key: 'collections', label: 'Collections' }]
+type Tab = 'all' | 'ship' | 'nova' | 'player' | 'trophies' | 'collections'
+const TABS: { key: Tab; label: string }[] = [{ key: 'all', label: 'All' }, { key: 'ship', label: 'Ship' }, { key: 'nova', label: 'Nova' }, { key: 'player', label: 'Profile' }, { key: 'trophies', label: 'Trophies' }, { key: 'collections', label: 'Collections' }]
 const RANK: Record<Rarity, number> = { legendary: 0, epic: 1, rare: 2, common: 3 }
 
 export function InventoryScreen() {
@@ -27,9 +27,9 @@ export function InventoryScreen() {
   // seen once this screen closes
   useEffect(() => () => useGameStore.getState().clearFresh(), [])
   const mine = ITEMS.filter((i) => i.unlock.kind !== 'free' && owns(s, i.id)).sort((a, b) => +s.fresh.includes(b.id) - +s.fresh.includes(a.id) || RANK[a.rarity] - RANK[b.rarity])
-  const list = mine.filter((i) => tab === 'all' || NOVA_SLOTS.includes(i.slot) === (tab === 'nova'))
+  const list = mine.filter((i) => tab === 'all' || tab === (SHIP_SLOTS.includes(i.slot) ? 'ship' : NOVA_SLOTS.includes(i.slot) ? 'nova' : 'player'))
   return (
-    <Screen title="Items" back right={<Balance />}>
+    <Screen title="Items" right={<Balance />}>
       <CollectionNav />
       <div className="hscroll -mx-4 flex gap-2 px-4 pb-3" role="group" aria-label="Show">{TABS.map((t) => <Chip key={t.key} active={tab === t.key} onClick={() => setTab(t.key)}>{t.label}</Chip>)}</div>
       {tab === 'trophies' ? <Trophies /> : tab === 'collections' ? <Collections onOpen={setOpen} /> : list.length ? (
@@ -55,7 +55,7 @@ function Trophies() {
     { label: 'Bosses defeated', empty: 'Beat a boss and its likeness stands here.', items: bosses.map((b) => ({ key: b.id, name: b.name, art: <BossArt art={b.art} color={b.color} size={76} /> })) },
     { label: 'Campaigns finished', empty: 'Finish a campaign to plant its banner.', items: camps.map((c) => ({ key: c.id, name: c.title, art: <Banner icon={c.icon} color={c.color} /> })) },
     { label: 'Challenges completed', empty: 'Reach a challenge target to earn a cup.', items: wins.map((c) => ({ key: c.id, name: c.title, art: <span className="text-gold"><Icon name="Trophy" size={46} strokeWidth={1.4} /></span> })) },
-    { label: 'Milestones', empty: 'Your first quest earns the first one.', items: ms.map((m) => ({ key: m.id, name: m.title, art: <Hex icon={m.icon} /> })) },
+    { label: 'Milestones', empty: 'Your first mission earns the first one.', items: ms.map((m) => ({ key: m.id, name: m.title, art: <Hex icon={m.icon} /> })) },
   ]
   return (
     <div className="space-y-7 pt-1">

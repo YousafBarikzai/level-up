@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Lock, Shuffle } from 'lucide-react'
+import { Lock, MessageCircle, Shuffle } from 'lucide-react'
 import { Screen } from '../../components/ui/Screen'
 import { IconButton } from '../../components/ui/primitives'
 import { Scene } from '../../components/art/Scene'
@@ -25,6 +25,7 @@ export function WardrobeScreen() {
   const level = useGameStore((s) => levelFromXp(totalXp(s)).level)
   const nova = useUiStore((s) => s.nova)
   const react = useUiStore((s) => s.novaReact)
+  const talk = useUiStore((s) => s.openTalk)
   const [bump, setBump] = useState(0)
   const [stagePeek, setStagePeek] = useState<number | null>(null)
   const surprise = () => {
@@ -37,7 +38,7 @@ export function WardrobeScreen() {
     react(pick<NovaMood>(['wink', 'proud', 'love']), pick(NOVA_LINES.equip), 2600)
   }
   return (
-    <Screen title="Wardrobe" back right={<Balance />}>
+    <Screen title="Nova" right={<Balance />}>
       <CollectionNav />
       <Dresser slots={NOVA_SLOTS}
         onEquip={() => react(pick<NovaMood>(['happy', 'proud', 'love', 'wink']), pick(NOVA_LINES.equip), 2400)}
@@ -52,12 +53,13 @@ export function WardrobeScreen() {
             {pop + bump > 0 && <span key={`r${pop}-${bump}`} aria-hidden="true" className="equip-ring pointer-events-none absolute bottom-[70px] left-1/2 h-28 w-28 rounded-full" />}
             <p className="absolute bottom-3 left-4 text-[0.9375rem] font-bold">{FORM_NAME[look.form] ?? 'Nova'} <span className="num font-semibold text-gold">{NOVA_STAGES[(stagePeek ?? look.stage) - 1].name}</span></p>
             {nova.line && <p key={nova.key} className="absolute left-1/2 top-3 max-w-[80%] -translate-x-1/2 rounded-[12px] bg-[#F4F5FF] px-3 py-1.5 text-center text-[0.8125rem] font-semibold text-[#1a1d33]">{nova.line}</p>}
+            <IconButton label="Talk to Nova" onClick={() => talk()} className="!absolute bottom-1.5 right-14 bg-black/45 !text-ink"><MessageCircle size={18} /></IconButton>
             <IconButton label="Surprise me" onClick={surprise} className="!absolute bottom-1.5 right-2 bg-black/45 !text-ink"><Shuffle size={18} /></IconButton>
           </section>
         )} />
       <section aria-label="Evolution" className="mt-8">
         <h2 className="text-[1.0625rem] font-bold">Evolution</h2>
-        <p className="mb-3 text-[0.8125rem] text-ink2">Your companion grows with your level. Hold a stage to see it above.</p>
+        <p className="mb-3 text-[0.8125rem] text-ink2">Nova grows with your level. Tap a stage to see it above.</p>
         <ol className="grid grid-cols-5 gap-1">
           {NOVA_STAGES.map((s) => {
             const got = level >= s.from

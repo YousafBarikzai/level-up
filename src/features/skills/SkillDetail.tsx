@@ -75,12 +75,12 @@ export function SkillDetail() {
         </ol>
       </section>
 
-      <section className="mt-7" aria-label="Quests">
-        <SectionHeader title="Quests"
+      <section className="mt-7" aria-label="Missions">
+        <SectionHeader title="Missions"
           action={<button type="button" onClick={() => openQuest({ skillId: id })} className="press -mr-2 flex h-11 items-center gap-1 px-2 text-[0.8125rem] font-semibold text-violet-soft"><Plus size={16} /> Add</button>} />
         {views.length === 0 ? (
-          <div className="card"><EmptyState icon="Swords" title="No quests for this skill" body="Add a quest to start earning XP here."
-            action={<Button onClick={() => openQuest({ skillId: id })}><Plus size={18} /> Add quest</Button>} /></div>
+          <div className="card"><EmptyState icon="Swords" title="No missions for this skill" body="Add a mission to start earning XP here."
+            action={<Button onClick={() => openQuest({ skillId: id })}><Plus size={18} /> Add mission</Button>} /></div>
         ) : (
           <div className="rows">{views.map((v) => <QuestCard key={v.quest.id} view={v} />)}</div>
         )}

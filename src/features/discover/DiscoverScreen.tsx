@@ -43,11 +43,11 @@ export function DiscoverScreen() {
   const c = cat ? categoryByKey[cat] : undefined
 
   return (
-    <Screen title="Find a quest" back glow={c?.color}>
+    <Screen title="Find a mission" back glow={c?.color}>
       <div className="sticky top-0 z-10 -mx-4 bg-bg/95 px-4 pb-2">
         <div className="relative">
           <Search size={19} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink3" aria-hidden="true" />
-          <input type="search" aria-label="Search quests" placeholder="Try tajweed or past paper" value={q} onChange={(e) => setQ(e.target.value)}
+          <input type="search" aria-label="Search missions" placeholder="Try tajweed or past paper" value={q} onChange={(e) => setQ(e.target.value)}
             className={`${inputCls} !pl-11 !pr-[92px] [&::-webkit-search-cancel-button]:hidden`} />
           <div className="absolute right-0.5 top-0.5 flex">
             {q && <IconButton label="Clear search" onClick={() => setQ('')}><X size={18} /></IconButton>}
@@ -75,7 +75,7 @@ export function DiscoverScreen() {
             <ul className="rows">{forYou.map((r) => <TemplateRow key={r.template.id} t={r.template} reason={r.reason} />)}</ul>
           </section>
           <section aria-label="Browse" className="mt-8">
-            <h2 className="mb-2 text-[1.25rem] font-bold leading-tight">Browse {LIBRARY.length} quests</h2>
+            <h2 className="mb-2 text-[1.25rem] font-bold leading-tight">Browse {LIBRARY.length} missions</h2>
             <ul className="rows">
               {CATEGORIES.map((k) => (
                 <li key={k.key}><button type="button" onClick={() => setCat(k.key)} className="press flex min-h-[60px] w-full items-center gap-4 text-left">
@@ -90,7 +90,7 @@ export function DiscoverScreen() {
       ) : (
         <section aria-label="Results" className="mt-4">
           <h2 className="text-[1.25rem] font-bold leading-tight">{c && !query.trim() ? c.name : 'Results'}</h2>
-          <p className="mb-1 mt-0.5 text-[0.8125rem] text-ink2" aria-live="polite">{results.length} {results.length === 1 ? 'quest' : 'quests'}{c && !query.trim() ? ` · ${c.line}` : ''}</p>
+          <p className="mb-1 mt-0.5 text-[0.8125rem] text-ink2" aria-live="polite">{results.length} {results.length === 1 ? 'mission' : 'missions'}{c && !query.trim() ? ` · ${c.line}` : ''}</p>
           {results.length ? <ul className="rows">{results.map((t) => <TemplateRow key={t.id} t={t} />)}</ul> : <NoResults q={query} />}
         </section>
       )}
@@ -110,10 +110,10 @@ function NoResults({ q }: { q: string }) {
   return (
     <div className="flex flex-col items-center py-8 text-center">
       <MyNova size={104} mood="surprised" />
-      <p className="mt-3 font-semibold">{title ? 'That one is not in my library yet' : 'No quest fits all those filters'}</p>
+      <p className="mt-3 font-semibold">{title ? 'That one is not in my library yet' : 'No mission fits all those filters'}</p>
       <p className="mt-1 max-w-[30ch] text-ink2">{title ? 'So write the first version yourself.' : 'Remove one and try again.'}</p>
-      {title ? <Button className="mt-4 max-w-full" onClick={() => { add({ title, skillIds: [], difficulty: 'easy', recurrence: 'once', tier: 'side' }); toast({ kind: 'info', title: 'Quest created', subtitle: title }, 2500) }}><span className="truncate">Add “{title}”</span></Button>
-        : <Button className="mt-4" onClick={() => openQuest()}>Write a quest</Button>}
+      {title ? <Button className="mt-4 max-w-full" onClick={() => { add({ title, skillIds: [], difficulty: 'easy', recurrence: 'once', tier: 'side' }); toast({ kind: 'info', title: 'Mission created', subtitle: title }, 2500) }}><span className="truncate">Add “{title}”</span></Button>
+        : <Button className="mt-4" onClick={() => openQuest()}>Write a mission</Button>}
     </div>
   )
 }
@@ -128,7 +128,7 @@ export function TemplateRow({ t, reason }: { t: QuestTemplate; reason?: string }
     const g = useGameStore.getState()
     const skill = skillForCategory(t.cat, Object.values(g.skills))
     g.addQuest({ title: t.title, skillIds: skill ? [skill.id] : [], difficulty: t.difficulty, customXp: t.xp !== DIFFICULTY_XP[t.difficulty] ? t.xp : undefined, recurrence: t.recurrence, tier: 'side', minutes: t.minutes, templateId: t.id, notes: t.tip })
-    toast({ kind: 'info', title: 'Added to your quests', subtitle: t.title }, 2500)
+    toast({ kind: 'info', title: 'Added to your missions', subtitle: t.title }, 2500)
   }
   return (
     <li className="flex items-center gap-1">
@@ -143,7 +143,7 @@ export function TemplateRow({ t, reason }: { t: QuestTemplate; reason?: string }
           <span>{REC[t.recurrence]}</span>
         </span>
       </button>
-      {mine ? <span className="flex h-11 w-11 items-center justify-center text-emerald" role="img" aria-label="Already in your quests"><Check size={20} /></span>
+      {mine ? <span className="flex h-11 w-11 items-center justify-center text-emerald" role="img" aria-label="Already in your missions"><Check size={20} /></span>
         : <IconButton label={`Add ${t.title}`} className="bg-s2 !text-violet-soft" onClick={quick}><Plus size={20} /></IconButton>}
     </li>
   )

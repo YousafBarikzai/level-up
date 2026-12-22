@@ -11,6 +11,8 @@ import { BOSS_TEMPLATES } from './bosses'
 import { defaultTree, treeViews } from './trees'
 import { buildMissions, syncClaims } from './missions'
 import { earnedItemIds, itemById } from './items'
+import { DEFAULT_SHIP, systemByKey } from './ship'
+import { coinBalance } from './coins'
 
 /** Sample player for demos. Lives in memory only and is always labelled as sample data. */
 export function buildShowcaseState(now = new Date()): GameState {
@@ -134,6 +136,9 @@ export function buildShowcaseState(now = new Date()): GameState {
     campaigns: { [surah.id]: surah, [gcse.id]: gcse },
     restDays: [addDays(today, -20), addDays(today, -31)],
     mapAt: 'ridge',
+    // the engine is one mark short of the outer worlds, with the coins for it in hand: the tour buys it
+    ship: { ...DEFAULT_SHIP, name: 'Starling', engine: 3, wings: 3, shield: 3, cockpit: 3 },
+    discovered: ['camp', 'woods', 'scholars', 'bloom', 'ridge', 'relay', 'harbour', 'veil'],
     goals: { dailyQuests: 4, weeklyDays: 5, weeklyXp: 1200 },
   }
   // skill trees grown as far as the sample history allows; the revision tree keeps one node waiting for a tap
@@ -152,12 +157,16 @@ export function buildShowcaseState(now = new Date()): GameState {
     state.unlocked.push(id)
   }
   state.unlocked = [...new Set([...state.unlocked, ...earnedItemIds(state)])]
+  // seven months of coins have mostly been spent, so the prices in the demo mean something
+  for (const [k, m] of [['engine', 3], ['wings', 3], ['shield', 3], ['cockpit', 3]] as const) for (let i = 1; i < m; i++) state.purchases.push({ item: `${k}-mark:${i + 1}`, coins: systemByKey[k].cost[i], at: at(40, 12).toISOString() })
   state.cosmetics = {
     ...state.cosmetics, head: 'aegis', back: 'crystal', fx: 'moons', neck: 'aurora', frame: 'laurel', plate: 'aurora', bg: 'scholars',
     title: 'Boss Breaker', emblem: 'Shield', xpbar: 'stars', celebrate: 'meteors',
   }
   state.missions = buildMissions(state, today)
   state.claims = syncClaims(state, today)
+  const spare = coinBalance(state) - 540
+  if (spare > 0) state.purchases.push({ item: 'sample:earlier-spending', coins: spare, at: at(35, 12).toISOString() })
   // mark everything already earned as seen so only live demo actions animate
   state.seenMilestones = unlockedMilestones(state)
   const xp = skillXpMap(completions)

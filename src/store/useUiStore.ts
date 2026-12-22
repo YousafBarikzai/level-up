@@ -1,10 +1,10 @@
 import { create } from 'zustand'
-import type { Boss, Campaign } from '../domain/types'
+import type { Boss, Campaign, ShipSystem } from '../domain/types'
 import type { LevelUp } from './useGameStore'
 import { NOVA_LINES } from '../domain/cosmetics'
 
 /** number of stops in the guided showcase; the closing card shows once the step reaches it */
-export const TOUR_END = 7
+export const TOUR_END = 6
 
 export interface Toast {
   id: number
@@ -18,6 +18,7 @@ export interface Toast {
 export type SheetState =
   | { type: 'quest'; questId?: string; skillId?: string; templateId?: string }
   | { type: 'skill'; skillId?: string }
+  | { type: 'talk'; topic?: string }
   | null
 
 export interface FxEvent { id: number; x: number; y: number; text: string; color: string }
@@ -33,8 +34,12 @@ export type Celebration =
   | { type: 'evolve'; from: number; to: number }
   | { type: 'campaign'; campaign: Campaign }
   | { type: 'region'; region: string }
+  | { type: 'launch' }
+  | { type: 'voyage'; from: string; to: string; first: boolean }
+  | { type: 'refit'; system: ShipSystem; mark: number }
+  | { type: 'ship'; from: number; to: number }
 
-const ORDER: Record<Celebration['type'], number> = { intro: 0, level: 1, evolve: 2, boss: 3, campaign: 4, region: 5, skill: 6, item: 7, unlock: 8 }
+const ORDER: Record<Celebration['type'], number> = { launch: 0, voyage: 0, refit: 0, intro: 1, level: 2, ship: 3, evolve: 4, boss: 5, campaign: 6, region: 7, skill: 8, item: 9, unlock: 10 }
 
 export type NovaMood = 'idle' | 'happy' | 'celebrate' | 'proud' | 'sleepy' | 'surprised' | 'love' | 'wink' | 'dizzy' | 'focused'
 
@@ -42,6 +47,7 @@ interface UiState {
   sheet: SheetState
   openQuest(opts?: { questId?: string; skillId?: string; templateId?: string }): void
   openSkill(skillId?: string): void
+  openTalk(topic?: string): void
   closeSheet(): void
   fx: FxEvent[]
   burst(e: Omit<FxEvent, 'id'>): void
@@ -74,6 +80,7 @@ export const useUiStore = create<UiState>((set, get) => ({
   sheet: null,
   openQuest(opts) { set({ sheet: { type: 'quest', ...opts } }) },
   openSkill(skillId) { set({ sheet: { type: 'skill', skillId } }) },
+  openTalk(topic) { set({ sheet: { type: 'talk', topic } }) },
   closeSheet() { set({ sheet: null }) },
   fx: [],
   burst(e) {

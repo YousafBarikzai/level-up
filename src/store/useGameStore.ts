@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type {
   Boss, BossDifficulty, BossObjective, Campaign, CampaignStep, Challenge, ChallengeResult, Completion, CosmeticSlot, Difficulty, GameState, Goals, NovaColors,
-  Prefs, Profile, Quest, Recurrence, Settings, Skill, SkillTree, Tier, TreeNode,
+  Prefs, Profile, ShipColors, ShipSystem, Quest, Recurrence, Settings, Skill, SkillTree, Tier, TreeNode,
 } from '../domain/types'
 import { DIFFICULTY_XP, baseXp, awardedXp } from '../domain/xp'
 import { questStatus } from '../domain/quests'
@@ -13,7 +13,8 @@ import { buildMissions, missionExists, syncClaims } from '../domain/missions'
 import { earnedItemIds, itemById, owns, OPTIONAL_SLOTS } from '../domain/items'
 import { coinBalance, coinsEarned } from '../domain/coins'
 import { skillForCategory, templateById } from '../domain/library'
-import { chartedRegions } from '../domain/map'
+import { chartedRegions, regionByKey, regionViews, signalOf } from '../domain/map'
+import { systemByKey, systemValue, upgradeCost } from '../domain/ship'
 import { snapshotLevels } from '../domain/progress'
 import { unlockedMilestones } from '../domain/milestones'
 import { defeatedBossIds } from '../domain/bosses'
@@ -79,6 +80,8 @@ interface Actions {
   /** complete a library template straight from the mission board, without adding it to the quest list */
   completeTemplate(templateId: string): CompleteResult | null
   completeStep(campaignId: string): CompleteResult | null
+  /** answer a destination's special mission, once */
+  completeSignal(key: string): CompleteResult | null
   undoCompletion(completionId: string): void
   addCampaign(i: CampaignInput): string
   updateCampaign(id: string, i: Partial<Omit<CampaignInput, 'steps'>> & { steps?: CampaignStep[] }): void
@@ -97,7 +100,12 @@ interface Actions {
   setPrefs(p: Partial<Prefs>): void
   setGoals(g: Partial<Goals>): void
   toggleRest(date: string): void
-  travel(region: string): void
+  /** flies to a destination. Returns null when the ship cannot get there yet. */
+  travel(region: string): { from: string; first: boolean; charted: boolean; newItems: string[] } | null
+  /** fits the next mark of a system, paid in coins */
+  upgradeShip(k: ShipSystem): number | null
+  renameShip(name: string): void
+  setShipColors(c: ShipColors): void
   dismissNote(key: string): void
   addBoss(i: BossInput): string
   deleteBoss(id: string): void
@@ -118,7 +126,7 @@ export type GameStore = GameState & Actions & { hydrated: boolean; mode: 'real' 
 const initial = localStorageAdapter.load() ?? emptyState()
 
 const DATA_KEYS = ['schemaVersion', 'profile', 'skills', 'quests', 'completions', 'seenMilestones', 'bosses', 'challenges', 'cosmetics', 'plusDemo', 'seenBadges',
-  'campaigns', 'trees', 'missions', 'claims', 'purchases', 'unlocked', 'fresh', 'restDays', 'prefs', 'goals', 'mapAt', 'notes'] as const
+  'campaigns', 'trees', 'missions', 'claims', 'purchases', 'unlocked', 'fresh', 'restDays', 'prefs', 'goals', 'mapAt', 'notes', 'ship', 'discovered'] as const
 const pickData = (s: GameState): GameState => Object.fromEntries(DATA_KEYS.map((k) => [k, s[k]])) as unknown as GameState
 
 /** Real data parked in memory while Showcase Mode is active. Storage is never touched in showcase. */
@@ -197,6 +205,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         id: uid(), name: name.trim() || 'Player', avatarIcon, avatarColor,
         createdAt: new Date().toISOString(), settings: { ...defaultSettings },
       },
+      notes: ['how-to-play'],
     })
   },
   updateProfile(p) {
@@ -309,6 +318,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
     if (step.count + 1 >= step.target) result.stepDone = { campaign: c, index: c.steps.findIndex((x) => x.id === step.id) }
     return result
   },
+  completeSignal(key) {
+    const s = get()
+    const at = signalOf(key)
+    if (!at || !s.profile || regionViews(s).find((v) => v.region.key === at.region.key)?.signals[at.index].state !== 'open') return null
+    const skill = skillForCategory(at.signal.cat, Object.values(s.skills))
+    const { patch, result } = record(s, { questId: key, title: at.signal.title, skillIds: skill ? [skill.id] : [], base: DIFFICULTY_XP[at.signal.difficulty], rec: 'once' })
+    set(patch)
+    return result
+  },
   undoCompletion(completionId) {
     const s = get()
     const completions = s.completions.filter((c) => c.id !== completionId)
@@ -397,7 +415,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   refreshDay(today = toLocalDate()) {
     const s = get()
     if (!s.profile) return 0
-    const missed = autoRestDays(s.completions, today, s.restDays)
+    const missed = autoRestDays(s.completions, today, s.restDays, systemValue(s, 'shield'))
     const worthSaying = missed.length > 0 && currentStreak(s.completions, addDays(today, -missed.length), s.restDays) > 0
     const next: GameState = missed.length ? { ...s, restDays: [...s.restDays, ...missed] } : { ...s }
     if (next.missions?.date !== today) next.missions = buildMissions(next, today)
@@ -437,7 +455,30 @@ export const useGameStore = create<GameStore>((set, get) => ({
     set({ restDays: r.includes(date) ? r.filter((d) => d !== date) : [...r, date] })
   },
   travel(region) {
-    set({ mapAt: region })
+    const s = get()
+    const v = regionViews(s).find((x) => x.region.key === region)
+    if (!v || !(v.open || v.ready)) return null
+    if (v.open) { set({ mapAt: region }); return { from: s.mapAt, first: false, charted: false, newItems: [] } }
+    const before = new Set(chartedRegions(s))
+    const next: GameState = { ...s, mapAt: region, discovered: [...s.discovered, region] }
+    const newItems = newlyEarned(next)
+    set({ mapAt: region, discovered: next.discovered, ...grant(next, newItems) })
+    return { from: regionByKey.has(s.mapAt) ? s.mapAt : 'camp', first: true, charted: chartedRegions(next).some((r) => !before.has(r)), newItems }
+  },
+  upgradeShip(k) {
+    const s = get()
+    const cost = upgradeCost(s, k)
+    if (cost === null || coinBalance(s) < cost) return null
+    const mark = s.ship[k] + 1
+    set({ ship: { ...s.ship, [k]: mark }, purchases: [...s.purchases, { item: `${systemByKey[k].key}-mark:${mark}`, coins: cost, at: new Date().toISOString() }] })
+    return mark
+  },
+  renameShip(name) {
+    set({ ship: { ...get().ship, name: name.trim().slice(0, 20) || get().ship.name } })
+  },
+  setShipColors(c) {
+    const s = get()
+    set({ ship: { ...s.ship, colors: c }, cosmetics: { ...s.cosmetics, paint: 'custom' } })
   },
   dismissNote(key) {
     set({ notes: get().notes.filter((n) => n !== key) })

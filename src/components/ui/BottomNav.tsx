@@ -1,14 +1,14 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Activity, Hexagon, House, Swords, User } from 'lucide-react'
+import { Orbit, Rocket, Target, User, Warehouse } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useQuestViews } from '../../hooks/useQuestViews'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 
-const TABS = [
-  { to: '/', label: 'Home', Icon: House },
-  { to: '/quests', label: 'Quests', Icon: Swords },
-  { to: '/skills', label: 'Skills', Icon: Hexagon },
-  { to: '/activity', label: 'Activity', Icon: Activity },
+const TABS: { to: string; label: string; name?: string; Icon: typeof Rocket }[] = [
+  { to: '/', label: 'Command', name: 'Command Centre', Icon: Rocket },
+  { to: '/quests', label: 'Missions', Icon: Target },
+  { to: '/map', label: 'Galaxy', Icon: Orbit },
+  { to: '/hangar', label: 'Hangar', Icon: Warehouse },
   { to: '/profile', label: 'Profile', Icon: User },
 ]
 
@@ -17,18 +17,20 @@ export function BottomNav() {
   const { pathname } = useLocation()
   const at = (...p: string[]) => p.some((x) => pathname.startsWith(x))
   // screens without a tab of their own light up the tab they belong to
-  const home = at('/map')
-  const hub = at('/bosses', '/challenges', '/campaigns', '/discover')
-  const mine = at('/nova', '/studio', '/shop', '/inventory', '/plus')
+  const belongs: Record<string, boolean> = {
+    '/quests': at('/bosses', '/challenges', '/campaigns', '/discover', '/c/', '/r/'),
+    '/hangar': at('/nova', '/shop', '/inventory'),
+    '/profile': at('/skills', '/activity', '/studio', '/plus', '/settings'),
+  }
   const available = useQuestViews().filter((v) => v.status === 'available').length
   return (
     <nav aria-label="Main" className="relative z-20 shrink-0 border-t border-line bg-s1" style={{ paddingBottom: 'var(--sab)' }}>
       <ul className="flex h-16">
-        {TABS.map(({ to, label, Icon }) => (
+        {TABS.map(({ to, label, name, Icon }) => (
           <li key={to} className="flex-1">
-            <NavLink to={to} end={to === '/'} aria-label={to === '/quests' && available > 0 ? `Quests, ${available} available` : label} className="press relative flex h-full flex-col items-center justify-center gap-0.5">
+            <NavLink to={to} end={to === '/'} aria-label={to === '/quests' && available > 0 ? `Missions, ${available} available` : name ?? label} className="press relative flex h-full flex-col items-center justify-center gap-0.5">
               {({ isActive: a }) => {
-                const isActive = a || (to === '/' && home) || (to === '/quests' && hub) || (to === '/profile' && mine)
+                const isActive = a || !!belongs[to]
                 return (
                 <>
                   {isActive && (

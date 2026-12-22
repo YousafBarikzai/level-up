@@ -49,7 +49,7 @@ export function QuestCard({ view, highlight }: { view: QuestView; highlight?: bo
         type="button"
         className="flex min-h-[64px] min-w-0 flex-1 flex-col justify-center gap-1.5 py-2.5 text-left"
         onClick={() => openQuest({ questId: quest.id })}
-        aria-label={`Edit quest ${quest.title}`}
+        aria-label={`Edit mission ${quest.title}`}
       >
         <span className="flex items-baseline gap-2">
           {quest.tier === 'main' && <span className="micro !text-gold">Main</span>}

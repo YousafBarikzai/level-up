@@ -42,7 +42,7 @@ export function ChallengesScreen() {
   const live = list.filter((x) => x.st === 'active'), past = list.filter((x) => x.st !== 'active')
   const trophies = past.filter((x) => x.st === 'won').length
   return (
-    <Screen title="Quests" right={<Button className="-mr-1 !h-10 !px-3" onClick={() => setCreate('blank')}><Plus size={18} /> New</Button>}>
+    <Screen title="Missions" right={<Button className="-mr-1 !h-10 !px-3" onClick={() => setCreate('blank')}><Plus size={18} /> New</Button>}>
       <QuestHub />
       <div className="flex items-center gap-3">
         <p className="flex-1 text-[0.875rem] text-ink2">{list.length ? 'Challenge a friend by link, or join with their code.' : 'No challenges yet. Pick one below and send the link to a friend.'}</p>
@@ -55,7 +55,7 @@ export function ChallengesScreen() {
           {CHALLENGE_TEMPLATES.map((t) => (
             <li key={t.title}><button type="button" onClick={() => setCreate(t)} className="press flex min-h-[64px] w-full items-center gap-4 py-2 text-left">
               <span className="flex w-8 justify-center" style={{ color: categoryByKey[t.cat as CategoryKey].color }}><Icon name={t.icon} size={24} strokeWidth={1.7} /></span>
-              <span className="min-w-0 flex-1"><span className="block font-semibold leading-tight">{t.title}</span><span className="num text-[0.8125rem] text-ink3">{t.target} quests in {t.days} days</span></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold leading-tight">{t.title}</span><span className="num text-[0.8125rem] text-ink3">{t.target} missions in {t.days} days</span></span>
               <span className="flex items-center gap-1 text-[0.75rem] font-semibold text-ink2">{t.mode === 'team' ? <><Users size={14} />Team</> : <><Swords size={14} />Versus</>}</span>
             </button></li>
           ))}
@@ -96,7 +96,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
 
   const notify = (o: Parameters<typeof outcomeMessage>[0]) => { const m = outcomeMessage(o); if (m) toast({ kind: o === 'failed' ? 'error' : 'info', title: m }, 2600) }
   const inviteUrl = challengeUrl(codeTransport.encodeChallenge(c))
-  const inviteText = team ? `Join my team: ${c.title}. ${c.target} quests together in ${c.days} days on Level Up:` : `I challenge you: ${c.title}. Reach ${c.target} in ${c.days} days. Join in Level Up:`
+  const inviteText = team ? `Join my team: ${c.title}. ${c.target} missions together in ${c.days} days on Level Up:` : `I challenge you: ${c.title}. Reach ${c.target} in ${c.days} days. Join in Level Up:`
   const invite = () => shareText({ title: `Level Up challenge: ${c.title}`, text: inviteText, url: inviteUrl }).then(notify)
   const shareResult = () => shareText({ title: `My result: ${c.title}`, text: `${name}: ${p.completions}${team ? ` towards ${c.target}` : `/${c.target}`} on "${c.title}" (self-reported).`, url: challengeUrl(codeTransport.encodeResult(c, name, p.completions, p.xp)) }).then(notify)
   const addFriend = () => {
@@ -159,7 +159,7 @@ function ChallengeCard({ c }: { c: Challenge }) {
           <Field label="Result link or code" error={err}>{(id) => <textarea id={id} rows={3} className={`${inputCls} h-auto py-3`} value={code} placeholder="Paste the link your friend sent" onChange={(e) => { setCode(e.target.value); setErr('') }} />}</Field>
         </div>
       </Sheet>
-      <ConfirmDialog open={confirm} title="Delete this challenge?" body="Your quests and XP are not affected. Friends keep their own copies." confirmLabel="Delete"
+      <ConfirmDialog open={confirm} title="Delete this challenge?" body="Your missions and XP are not affected. Friends keep their own copies." confirmLabel="Delete"
         onCancel={() => setConfirm(false)} onConfirm={() => { del(c.id); setConfirm(false) }} />
     </article>
   )
@@ -190,9 +190,9 @@ function CreateChallenge({ template: t, onClose }: { template?: ChallengeTemplat
           <Segmented label="Mode" value={mode} onChange={setMode} options={[{ value: 'versus', label: 'Versus' }, { value: 'team', label: 'Team' }]} />
           <p className="mt-2 text-[0.8125rem] text-ink2">{mode === 'versus' ? 'Everyone races to the same target.' : 'Everyone adds to one shared target.'}</p>
         </div>
-        <SkillPick label="Which quests count?" value={skillId} onChange={setSkillId} none="Any skill" />
+        <SkillPick label="Which missions count?" value={skillId} onChange={setSkillId} none="Any skill" />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Target (quests)">{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={999} className={inputCls} value={target || ''} onChange={(e) => setTarget(Number(e.target.value))} />}</Field>
+          <Field label="Target (missions)">{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={999} className={inputCls} value={target || ''} onChange={(e) => setTarget(Number(e.target.value))} />}</Field>
           <Field label="Duration (days)">{(id) => <input id={id} type="number" inputMode="numeric" min={1} max={365} className={inputCls} value={days || ''} onChange={(e) => setDays(Number(e.target.value))} />}</Field>
         </div>
       </div>

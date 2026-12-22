@@ -21,7 +21,7 @@ export function SkillsScreen() {
   const count = (id: string) => Object.values(quests).filter((q) => !q.archived && q.skillIds.includes(id)).length
 
   return (
-    <Screen title="Skills">
+    <Screen title="Skills" back>
       {active.length === 0 ? (
         <div className="card mt-2">
           <EmptyState icon="Hexagon" title="No skills yet" body="Skills are the areas of life you want to level up, like Arabic or Football."

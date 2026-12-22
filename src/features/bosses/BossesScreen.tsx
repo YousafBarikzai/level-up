@@ -36,7 +36,7 @@ export function BossesScreen() {
   }
 
   return (
-    <Screen title="Quests" right={<Button className="-mr-1 !h-10 !px-3" onClick={() => setPick('custom')}><Plus size={18} /> Boss</Button>}>
+    <Screen title="Missions" right={<Button className="-mr-1 !h-10 !px-3" onClick={() => setPick('custom')}><Plus size={18} /> Boss</Button>}>
       <QuestHub />
       <section aria-label="Boss of the week" className="relative mt-1 overflow-hidden rounded-[20px]" style={{ background: `linear-gradient(120deg, ${weekly.color}4d, #12162c 65%)` }}>
         <div className="flex items-center gap-2 p-4 pr-2">
@@ -53,7 +53,7 @@ export function BossesScreen() {
 
       {active.length > 0 && (
         <section aria-label="Active bosses" className="mt-8">
-          <h2 className="mb-1 text-[1.0625rem] font-bold">In battle</h2>
+          <h2 className="mb-1 text-[1.0625rem] font-bold">Under way</h2>
           <ul className="rows">
             {active.map(({ b, p }) => (
               <li key={b.id}><Link to={`/bosses/${b.id}`} aria-label={`Fight ${b.name}, ${Math.round(p.hp * 100)} percent health left`} className="press flex items-center gap-4 py-3">
@@ -69,9 +69,9 @@ export function BossesScreen() {
         </section>
       )}
 
-      <section aria-label="Bestiary" className="mt-8">
-        <h2 className="text-[1.0625rem] font-bold">Bestiary</h2>
-        <p className="mb-3 text-[0.8125rem] text-ink2">Bosses fall to real effort. Choose one, pick a difficulty and fight with your quests.</p>
+      <section aria-label="Targets" className="mt-8">
+        <h2 className="text-[1.0625rem] font-bold">Choose an expedition</h2>
+        <p className="mb-3 text-[0.8125rem] text-ink2">Each boss holds a world. Finish real missions to break through.</p>
         <ul className="grid grid-cols-3 gap-2">
           {BOSS_TEMPLATES.map((t) => {
             const locked = !!t.plus && !s.plusDemo, n = count(t.key)

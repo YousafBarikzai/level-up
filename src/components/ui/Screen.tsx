@@ -13,7 +13,7 @@ export function Screen({ title, right, back, glow, children, noNav }: {
       <header className="relative z-10 flex h-14 shrink-0 items-center justify-between px-4" style={{ marginTop: 'var(--sat)' }}>
         <div className="flex min-w-0 items-center gap-1">
           {back && (
-            <IconButton label="Back" className="-ml-2" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/skills'))}>
+            <IconButton label="Back" className="-ml-2" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/'))}>
               <ArrowLeft size={22} />
             </IconButton>
           )}

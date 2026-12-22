@@ -83,7 +83,7 @@ function Row({ m, done }: { m: Mission; done: boolean }) {
   const toggle = useQuestToggle()
   const t = m.kind === 'template' ? templateById.get(m.ref) : undefined
   const last = useGameStore((s) => (done ? [...s.completions].reverse().find((c) => c.questId === (m.kind === 'quest' ? m.ref : `tpl:${m.ref}`)) : undefined))
-  const title = quest?.title ?? t?.title ?? last?.questTitle ?? 'Quest'
+  const title = quest?.title ?? t?.title ?? last?.questTitle ?? 'Mission'
   const xp = quest ? baseXp(quest) : t?.xp ?? last?.baseXp ?? 0
   const skill = quest?.skillIds.map((id) => skills[id]).find(Boolean)
   const tint = skill?.color ?? (t ? categoryByKey[t.cat].color : 'var(--color-ink3)')
@@ -96,7 +96,7 @@ function Row({ m, done }: { m: Mission; done: boolean }) {
         <CheckMark done={done} />
       </button>
       <button type="button" className="flex min-h-16 min-w-0 flex-1 flex-col justify-center py-2.5 text-left"
-        aria-label={quest ? `Edit quest ${title}` : `Customise and add ${title}`} onClick={() => openQuest(quest ? { questId: quest.id } : { templateId: m.ref })}>
+        aria-label={quest ? `Edit mission ${title}` : `Customise and add ${title}`} onClick={() => openQuest(quest ? { questId: quest.id } : { templateId: m.ref })}>
         <span className={`line-clamp-2 font-semibold leading-snug ${done ? 'text-ink2 line-through decoration-ink3' : ''}`}>{title}</span>
         <span className="mt-0.5 flex items-center gap-2.5 text-[0.75rem] text-ink3">
           <span className="truncate font-medium" style={{ color: tint }}>{skill?.name ?? (t ? categoryByKey[t.cat].short : 'General')}</span>

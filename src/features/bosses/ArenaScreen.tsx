@@ -6,8 +6,9 @@ import { Button, EmptyState, IconButton } from '../../components/ui/primitives'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { BossArt } from '../../components/ui/BossArt'
 import { ItemPreview } from '../../components/ui/ItemPreview'
-import { Scene } from '../../components/art/Scene'
-import { sceneGround } from '../../components/art/scenes'
+import { Place, Stars } from '../../components/space/Place'
+import { MyShip, useShipLook } from '../../components/ship/Ship'
+import { flameOf } from '../../components/ship/shipArt'
 import { MyNova } from '../../components/fx/Nova'
 import { HpBar } from './HpBar'
 import { QuestCard } from '../quests/QuestCard'
@@ -33,6 +34,7 @@ export function ArenaScreen() {
   const queue = useUiStore((u) => u.queueCelebrations)
   const covered = useUiStore((u) => u.celebrations.length > 0 || !!u.sheet)
   const views = useQuestViews()
+  const [f1] = flameOf(useShipLook().engine)
   const [del, setDel] = useState(false)
   const p = boss ? bossProgress(boss, s) : null
   const current = p?.current ?? 0
@@ -61,15 +63,17 @@ export function ArenaScreen() {
   const skillId = o.type === 'completions' ? o.skillId : undefined
   const skill = skillId ? s.skills[skillId] : undefined
   const weapons = views.filter((v) => v.status === 'available' && (!skillId || v.quest.skillIds.includes(skillId)) && (o.type !== 'oneoff' || v.quest.recurrence === 'once'))
-  const scene = REGIONS.find((r) => r.boss === boss.template)?.key ?? 'midnight'
+  const home = REGIONS.find((r) => r.boss === boss.template)?.key
+  const shields = p.phases - p.phase
   const drops = ITEMS.filter((i) => i.unlock.kind === 'boss' && i.unlock.key === boss.template)
   const mood: NovaMood = defeated ? 'celebrate' : attack ? 'surprised' : hit ? 'proud' : 'focused'
 
   return (
     <main ref={view} className="screen-in scroll-area relative min-h-0 flex-1" style={{ paddingBottom: 'calc(var(--sab) + 104px)' }}>
-      <section aria-label="Arena" className="relative h-[420px] overflow-hidden" style={{ background: sceneGround(scene) }}>
-        <div className="absolute inset-0" style={{ filter: 'saturate(.75) brightness(.7)' }}><Scene name={scene} /></div>
-        <div className="absolute inset-0" style={{ background: `radial-gradient(60% 45% at 50% 48%, ${boss.color}40, transparent 75%), linear-gradient(180deg, rgba(5,7,16,.92), rgba(5,7,16,.6) 26%, transparent 42%, transparent 70%, var(--color-bg))` }} />
+      <section aria-label="Arena" className="relative h-[470px] overflow-hidden bg-[#05070f]">
+        <Stars hue={boss.color} hue2={boss.color} fast={hit > 0} />
+        {home && <div className="absolute -right-[92px] top-[92px]" style={{ filter: 'brightness(.6)' }} aria-hidden="true"><Place k={home} size={270} still /></div>}
+        <div className="absolute inset-0" style={{ background: `radial-gradient(60% 40% at 50% 46%, ${boss.color}38, transparent 75%), linear-gradient(180deg, rgba(5,7,16,.9), rgba(5,7,16,.4) 28%, transparent 42%, transparent 78%, var(--color-bg))` }} />
         <header className="relative px-4 pt-[calc(var(--sat)+8px)]">
           <div className="flex items-center"><IconButton label="Back" className="-ml-2 !text-ink" onClick={() => nav('/bosses')}><ArrowLeft size={22} /></IconButton>
             <h1 className="min-w-0 flex-1 truncate text-center text-[1.25rem] font-bold">{boss.name}</h1>
@@ -80,40 +84,44 @@ export function ArenaScreen() {
 
         <div className="absolute inset-x-0 top-[132px] flex justify-center">
           <div key={`l${attack}`} className={attack ? 'ar-lunge' : ''}>
-            <div key={`h${hit}`} className={hit ? 'ar-hit' : ''} style={defeated ? { filter: 'grayscale(1) brightness(.45)', transform: 'rotate(-8deg) translateY(18px)' } : undefined}>
-              <BossArt art={boss.art} color={boss.color} size={206} phase={defeated ? 1 : p.phase} />
+            <div key={`h${hit}`} className={`relative ${hit ? 'ar-hit' : ''}`} style={defeated ? { filter: 'grayscale(1) brightness(.45)', transform: 'rotate(-14deg) translateY(12px) scale(.86)' } : undefined}>
+              {!defeated && <span aria-hidden="true" className="absolute inset-[6%] rounded-full" style={{ background: `radial-gradient(circle, color-mix(in srgb, ${boss.color} 75%, #fff) 0%, ${boss.color}99 38%, transparent 70%)` }} />}
+              <span className="relative block"><BossArt art={boss.art} color={boss.color} size={196} phase={defeated ? 1 : p.phase} /></span>
+              {/* one ring for every phase still standing; a phase ending takes its ring with it */}
+              {!defeated && Array.from({ length: shields }, (_, i) => <span key={i} aria-hidden="true" className="ar-ring absolute rounded-full" style={{ inset: -4 - i * 11, border: `2.5px solid ${boss.color}`, borderLeftColor: 'transparent', borderRightColor: i % 2 ? boss.color : 'transparent', opacity: 0.85 - i * 0.18, animationDuration: `${14 + i * 6}s`, animationDirection: i % 2 ? 'reverse' : 'normal' }} />)}
             </div>
           </div>
         </div>
         {hit > 0 && (
-          <div key={`s${hit}`} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[140px] h-[190px] w-[220px] -translate-x-1/2">
-            <svg viewBox="0 0 220 190" className="h-full w-full"><path className="ar-slash" pathLength={1} d="M14 166 Q110 90 206 20" stroke="#fff" strokeWidth="9" strokeLinecap="round" fill="none" /><path className="ar-slash" style={{ animationDelay: '.1s', opacity: 0 }} pathLength={1} d="M30 30 Q120 96 196 160" stroke={boss.color} strokeWidth="6" strokeLinecap="round" fill="none" /></svg>
-            <span className="ar-dmg num absolute left-1/2 top-6 text-[2rem] font-bold text-gold">-{Math.round(100 / p.target)}%</span>
+          <div key={`s${hit}`} aria-hidden="true" className="pointer-events-none">
+            {[-19, 19].map((x, i) => <span key={x} className="ar-bolt absolute left-1/2 top-[220px] h-[150px] w-[7px] rounded-full" style={{ marginLeft: x - 3.5, background: `linear-gradient(#fff, ${f1}, transparent)`, animationDelay: `${i * 0.12}s` }} />)}
+            <span className="ar-burst absolute left-1/2 top-[170px] -ml-[60px] h-[120px] w-[120px] rounded-full" style={{ background: `radial-gradient(circle, #fff, ${f1} 30%, transparent 68%)` }} />
+            <span className="ar-dmg num absolute left-1/2 top-[150px] text-[2rem] font-bold text-gold">-{Math.round(100 / p.target)}%</span>
           </div>
         )}
         {attack > 0 && (
           <div key={`a${attack}`} aria-hidden="true">
-            <p className="absolute inset-x-0 top-[116px] text-center text-[0.875rem] font-bold" style={{ color: '#FFD7DB' }}>{attackName(boss)}!</p>
-            {[0, 1, 2].map((i) => <span key={i} className="ar-shot absolute left-1/2 top-[250px] h-5 w-5 rounded-full" style={{ ['--sx' as string]: `${-120 + i * 10}px`, ['--sy' as string]: `${70 + i * 8}px`, animationDelay: `${0.45 + i * 0.13}s`, background: `radial-gradient(circle at 35% 35%, #fff, ${boss.color} 55%, transparent 72%)` }} />)}
-            <span className="ar-shield absolute bottom-5 left-3 h-[108px] w-[108px] rounded-full" style={{ border: '3px solid #8CF7D6', background: 'radial-gradient(circle, transparent 55%, rgba(25,217,162,.35))', animationDelay: '.3s' }} />
+            <p className="absolute inset-x-0 top-[112px] text-center text-[0.875rem] font-bold text-[#FFD7DB]">{attackName(boss)}!</p>
+            {[-1, 0, 1].map((i) => <span key={i} className="ar-shot absolute left-1/2 top-[240px] -ml-2.5 h-5 w-5 rounded-full" style={{ ['--sx' as string]: `${i * 16}px`, ['--sy' as string]: '112px', animationDelay: `${0.45 + (i + 1) * 0.13}s`, background: `radial-gradient(circle at 35% 35%, #fff, ${boss.color} 55%, transparent 72%)` }} />)}
           </div>
         )}
-        <div className="absolute bottom-6 left-5"><MyNova size={92} mood={mood} /></div>
-        <p className="absolute bottom-9 right-5 max-w-[52%] text-right text-[0.875rem] font-semibold leading-snug">{defeated ? 'It will not trouble you again.' : p.remaining === 1 ? 'One more hit finishes it.' : `${p.remaining} hits left`}</p>
+        <div className="absolute inset-x-0 bottom-[14px] flex justify-center"><div className="sh-hover"><MyShip size={92} thrust={hit ? 'full' : 'idle'} shieldOn={attack > 0} /></div></div>
+        <div className="absolute bottom-4 left-4 flex flex-col items-center"><span className="flex h-[72px] w-[72px] items-center justify-center overflow-hidden rounded-[16px] border border-white/20 bg-[#0d1226]"><MyNova size={66} mood={mood} /></span></div>
+        <p className="absolute bottom-6 right-4 max-w-[30%] text-right text-[0.875rem] font-semibold leading-snug">{defeated ? 'It will not trouble you again.' : p.remaining === 1 ? 'One more hit finishes it.' : `${p.remaining} hits left`}{shields > 0 && !defeated && <span className="block text-[0.8125rem] font-medium text-ink2">{shields} {shields === 1 ? 'shield' : 'shields'} up</span>}</p>
       </section>
 
       <div className="px-4 sm:px-5">
         {boss.description && <p className="text-ink2">{boss.description}</p>}
         {defeated ? (
-          <div className="mt-5 flex gap-3"><Button data-tour="replay" className="flex-1" onClick={() => queue([{ type: 'boss', boss }])}>Replay victory</Button><Button variant="secondary" className="flex-1" onClick={() => nav('/bosses')}>Next boss</Button></div>
+          <div className="mt-5 flex gap-3"><Button data-tour="replay" className="flex-1" onClick={() => queue([{ type: 'boss', boss }])}>Replay victory</Button><Button variant="secondary" className="flex-1" onClick={() => nav('/bosses')}>Next expedition</Button></div>
         ) : (
           <section aria-label="Your attacks" className="mt-6">
-            <h2 className="text-[1.0625rem] font-bold">Strike with a quest</h2>
+            <h2 className="text-[1.0625rem] font-bold">Fire with a mission</h2>
             <p className="text-[0.8125rem] text-ink3">{objectiveText(o, skill?.name)}. {o.type === 'streak' ? 'Each active day in a row is one hit.' : 'Each one you finish is one hit.'}</p>
             {weapons.length ? <div className="rows mt-1">{weapons.slice(0, 6).map((v) => <QuestCard key={v.quest.id} view={v} />)}</div> : (
-              <p className="mt-3 text-ink2">{o.type === 'streak' && s.completions.some((c) => c.date === today) ? 'Today’s hit has landed. Come back tomorrow for the next.' : 'No quest is ready to swing. Pick up a new one.'}</p>
+              <p className="mt-3 text-ink2">{o.type === 'streak' && s.completions.some((c) => c.date === today) ? 'Today’s hit has landed. Come back tomorrow for the next.' : 'No mission is ready to swing. Pick up a new one.'}</p>
             )}
-            <div className="mt-3 flex gap-3"><Button variant="secondary" className="flex-1" onClick={() => openQuest({ skillId })}><Plus size={18} />New quest</Button><Button variant="secondary" className="flex-1" onClick={() => nav('/discover')}><Compass size={18} />Library</Button></div>
+            <div className="mt-3 flex gap-3"><Button variant="secondary" className="flex-1" onClick={() => openQuest({ skillId })}><Plus size={18} />New mission</Button><Button variant="secondary" className="flex-1" onClick={() => nav('/discover')}><Compass size={18} />Library</Button></div>
           </section>
         )}
         <section aria-label="Rewards" className="mt-8">
@@ -130,7 +138,7 @@ export function ArenaScreen() {
           </section>
         )}
       </div>
-      <ConfirmDialog open={del} title={`Remove ${boss.name}?`} body={defeated ? 'Its XP reward is removed with it. Items you won stay yours.' : 'The fight ends here. Your quest history is untouched.'} confirmLabel="Remove" onCancel={() => setDel(false)} onConfirm={() => { s.deleteBoss(boss.id); setDel(false); nav('/bosses', { replace: true }) }} />
+      <ConfirmDialog open={del} title={`Remove ${boss.name}?`} body={defeated ? 'Its XP reward is removed with it. Items you won stay yours.' : 'The fight ends here. Your mission history is untouched.'} confirmLabel="Remove" onCancel={() => setDel(false)} onConfirm={() => { s.deleteBoss(boss.id); setDel(false); nav('/bosses', { replace: true }) }} />
     </main>
   )
 }

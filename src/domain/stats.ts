@@ -80,7 +80,7 @@ export interface GoalView { key: 'dailyQuests' | 'weeklyDays' | 'weeklyXp'; labe
 export function goalViews(s: GameState, today: string): GoalView[] {
   const wk = weeklyHistory(s, today, 1)[0]
   return [
-    { key: 'dailyQuests', label: 'Quests today', current: s.completions.filter((c) => c.date === today).length, target: s.goals.dailyQuests },
+    { key: 'dailyQuests', label: 'Missions today', current: s.completions.filter((c) => c.date === today).length, target: s.goals.dailyQuests },
     { key: 'weeklyDays', label: 'Active days', current: wk.days, target: s.goals.weeklyDays },
     { key: 'weeklyXp', label: 'XP this week', current: wk.xp, target: s.goals.weeklyXp },
   ]

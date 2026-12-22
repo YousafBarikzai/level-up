@@ -7,9 +7,9 @@ import { BossArt } from '../../components/ui/BossArt'
 import { useGameStore } from '../../store/useGameStore'
 
 const ROWS: [string, boolean, boolean | 'soon'][] = [
-  ['Quests, skills, streaks, XP and levels', true, true],
-  ['Quest library, campaigns and skill trees', true, true],
-  ['Bosses, weekly bosses and the adventure map', true, true],
+  ['Missions, skills, streaks, XP and levels', true, true],
+  ['Mission library, campaigns and skill trees', true, true],
+  ['Bosses, weekly bosses and the whole galaxy', true, true],
   ['Wardrobe, studio and coin shop', true, true],
   ['Statistics and weekly reports', true, true],
   ['Friend challenges and backups', true, true],

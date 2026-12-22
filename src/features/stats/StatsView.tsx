@@ -25,16 +25,16 @@ export function StatsView({ today }: { today: string }) {
     return { cal: activityCalendar(s, today, 16), weeks: weeklyHistory(s, today, 8), rec: records(s, today), top: topActivities(s.completions), rh: rhythm(s.completions),
       skills: Object.values(s.skills).filter((k) => !k.archived && sx[k.id]).map((k) => ({ key: k.id, label: k.name, value: sx[k.id], note: `Lv ${levelFromXp(sx[k.id]).level}`, color: k.color, gain: sx28[k.id] ?? 0 })).sort((a, b) => b.value - a.value) }
   }, [s, today])
-  if (!s.completions.length) return <EmptyState icon="Activity" title="Your story starts with one quest" body="Finish something and this page fills with your calendar, records and progress." action={<Button onClick={() => openQuest()}>Create a quest</Button>} />
+  if (!s.completions.length) return <EmptyState icon="Activity" title="Your story starts with one mission" body="Finish something and this page fills with your calendar, records and progress." action={<Button onClick={() => openQuest()}>Create a mission</Button>} />
   const [prev, now] = d.weeks.slice(-2)
   const delta = now.xp - prev.xp
   const unlocked = unlockedMilestones(s)
   const next = MILESTONES.filter((m) => !unlocked.includes(m.id)).map((m) => { const [c, t] = m.measure(s); return { m, pct: c / t } }).sort((a, b) => b.pct - a.pct).slice(0, 3)
   const recs = [
     ['Best day', `${d.rec.bestDayXp.toLocaleString('en-GB')} XP`, d.rec.bestDay && parseLocalDate(d.rec.bestDay).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })],
-    ['Most quests in a day', d.rec.bestDayCount], ['Best week', `${d.rec.bestWeekXp.toLocaleString('en-GB')} XP`],
-    ['Longest streak', `${d.rec.longest} days`], ['Active days', d.rec.activeDays], ['Quests completed', s.completions.length.toLocaleString('en-GB')],
-    ...(d.rec.biggest ? [['Biggest single quest', `${d.rec.biggest.xp} XP`, d.rec.biggest.questTitle]] : []),
+    ['Most missions in a day', d.rec.bestDayCount], ['Best week', `${d.rec.bestWeekXp.toLocaleString('en-GB')} XP`],
+    ['Longest streak', `${d.rec.longest} days`], ['Active days', d.rec.activeDays], ['Missions completed', s.completions.length.toLocaleString('en-GB')],
+    ...(d.rec.biggest ? [['Biggest single mission', `${d.rec.biggest.xp} XP`, d.rec.biggest.questTitle]] : []),
   ] as [string, string | number, string?][]
   return (
     <div className="space-y-9 pt-3">

@@ -33,8 +33,8 @@ export function shareCardSvg(d: HeroCard): string {
 ${text(72, 610, cut(d.title, 26), 38, { w: 700, fill: '#F5C451' })}${text(68, 706, cut(d.name, 15), 96, { w: 800 })}
 ${text(72, 800, `Level ${d.level}`, 50, { w: 800 })}${text(1008, 800, `${num(d.totalXp)} XP`, 38, { w: 600, end: true, fill: '#D5D9EA' })}
 <rect x="72" y="826" width="936" height="20" rx="4" fill="#fff" fill-opacity=".14"/><rect x="72" y="826" width="${(936 * Math.max(0.03, d.progress)).toFixed(0)}" height="20" rx="4" fill="#F5C451"/>
-${stat(72, 978, num(d.quests), 'quests completed')}${stat(570, 978, num(d.streakBest), 'day best streak')}
-${stat(72, 1130, num(d.bosses), 'bosses defeated')}${stat(570, 1130, num(d.regions), 'regions charted')}
+${stat(72, 978, num(d.quests), 'missions completed')}${stat(570, 978, num(d.streakBest), 'day best streak')}
+${stat(72, 1130, num(d.bosses), 'bosses defeated')}${stat(570, 1130, num(d.regions), 'worlds charted')}
 ${text(72, 1282, 'Strongest skill', 30, { fill: '#B4BAD2' })}${text(1008, 1282, cut(d.favourite ?? 'Still exploring', 24), 38, { w: 700, end: true })}`)
 }
 
@@ -49,7 +49,7 @@ export function weekCardSvg(d: WeekCard): string {
   return frame(d.look, d.sample, `
 ${text(72, 610, `${cut(d.name, 14)}’s week`, 38, { w: 700, fill: '#F5C451' })}${text(68, 706, `${num(d.xp)} XP`, 96, { w: 800 })}
 ${text(72, 772, d.range, 34, { fill: '#D5D9EA' })}
-${text(72, 850, `${d.quests} ${d.quests === 1 ? 'quest' : 'quests'} on ${d.days} ${d.days === 1 ? 'day' : 'days'}. ${change}.`, 32, { fill: '#D5D9EA' })}
+${text(72, 850, `${d.quests} ${d.quests === 1 ? 'mission' : 'missions'} on ${d.days} ${d.days === 1 ? 'day' : 'days'}. ${change}.`, 32, { fill: '#D5D9EA' })}
 ${bars}
 ${text(72, 1282, 'Trained most', 30, { fill: '#B4BAD2' })}${text(1008, 1282, cut(d.top ?? 'A bit of everything', 24), 38, { w: 700, end: true })}`)
 }
@@ -66,7 +66,7 @@ export function challengeCardSvg(d: ChallengeCardData): string {
   return frame(d.look, d.sample, `
 ${text(72, 590, `${cut(d.creator, 16)} calls for ${d.team ? 'a team' : 'a rival'}`, 38, { w: 700, fill: '#F5C451' })}
 ${text(70, 674, cut(lines[0], 26), 68, { w: 800 })}${lines[1] ? text(70, 750, cut(lines[1], 26), 68, { w: 800 }) : ''}
-${text(72, lines[1] ? 822 : 752, `${d.target} ${esc(d.skill === 'Any skill' ? '' : cut(d.skill, 18) + ' ')}quests${d.team ? ' together' : ''} in ${d.days} days`, 38, { fill: '#D5D9EA' })}
+${text(72, lines[1] ? 822 : 752, `${d.target} ${esc(d.skill === 'Any skill' ? '' : cut(d.skill, 18) + ' ')}missions${d.team ? ' together' : ''} in ${d.days} days`, 38, { fill: '#D5D9EA' })}
 ${rows}${text(72, 1304, 'Results are self-reported', 28, { fill: '#B4BAD2' })}`)
 }
 

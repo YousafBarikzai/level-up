@@ -105,7 +105,7 @@ export function LiveNova({ size = 150, mood, over, onPoke, say = true }: { size?
       onDragEnd={() => { setTimeout(() => { dragged.current = false }, 60); if (!say) setTimeout(() => setLocal(null), 700) }}
       className="inline-block cursor-grab touch-none active:cursor-grabbing" style={{ width: size, height: size }}
     >
-      <button type="button" onClick={poke} aria-label="Talk to Nova" className="block h-full w-full rounded-full">
+      <button type="button" onClick={poke} aria-label="Say hello to Nova" className="block h-full w-full rounded-full">
         <MyNova size={size} mood={local ?? mood ?? nova.mood} over={over} />
       </button>
     </motion.div>

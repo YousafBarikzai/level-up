@@ -5,6 +5,10 @@ import { Avatar } from '../../components/ui/Avatar'
 import { Nova } from '../../components/fx/Nova'
 import { Button, Field, Segmented, SkillTile, inputCls } from '../../components/ui/primitives'
 import { ColorPicker, IconPicker } from '../../components/ui/Pickers'
+import { MyShip } from '../../components/ship/Ship'
+import { HowToPlay } from '../command/Notes'
+import { DEFAULT_SHIP } from '../../domain/ship'
+import { useUiStore } from '../../store/useUiStore'
 import { AvatarPicker } from '../profile/EditProfile'
 import { useGameStore } from '../../store/useGameStore'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
@@ -20,6 +24,7 @@ export function OnboardingScreen() {
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
   const [nameErr, setNameErr] = useState('')
+  const [ship, setShip] = useState('')
   const [icon, setIcon] = useState('Sword')
   const [color, setColor] = useState(SKILL_COLORS[0])
   const [picked, setPicked] = useState<string[]>([])
@@ -73,12 +78,14 @@ export function OnboardingScreen() {
   const finish = (withQuest: boolean) => {
     const g = useGameStore.getState()
     g.createProfile(name || 'Player', icon, color)
+    if (ship.trim()) g.renameShip(ship)
     const idByKey: Record<string, string> = {}
     for (const p of SKILL_PRESETS) if (picked.includes(p.key)) idByKey[p.key] = g.addSkill({ name: p.name, icon: p.icon, color: p.color, category: p.category })
     for (const c of customs) idByKey[c.key] = g.addSkill({ name: c.name, icon: c.icon, color: c.color, category: 'Custom' })
     if (withQuest && qTitle.trim()) {
       g.addQuest({ title: qTitle, skillIds: idByKey[activeSkill] ? [idByKey[activeSkill]] : [], difficulty: qDiff, recurrence: qRec, tier: 'side' })
     }
+    useUiStore.getState().queueCelebrations([{ type: 'launch' }])
   }
 
   const slide = reduced ? {} : { initial: { opacity: 0, x: 24 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -24 }, transition: { duration: 0.2 } }
@@ -104,20 +111,24 @@ export function OnboardingScreen() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} {...slide} className="pb-6">
             {step === 0 && (
-              <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-6 text-center">
-                <Nova size={190} stage={1} mood="happy" />
+              <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-5 text-center">
+                <div className="relative"><MyShip size={176} thrust="idle" className="sh-hover" /><div className="absolute -bottom-2 -right-14"><Nova size={104} stage={1} mood="happy" /></div></div>
                 <div>
-                  <h1 className="text-[1.75rem] font-bold leading-tight">Turn real life<br />into progress</h1>
-                  <p className="mx-auto mt-3 max-w-[30ch] text-ink2">Complete real-world quests, earn XP, level up your skills and build streaks.</p>
+                  <h1 className="text-[1.75rem] font-bold leading-tight">This ship runs<br />on real life</h1>
+                  <p className="mx-auto mt-3 max-w-[30ch] text-ink2">I’m Nova. You do the missions, I’ll look after the engine.</p>
                 </div>
+                <div className="w-full text-left"><HowToPlay /></div>
               </div>
             )}
             {step === 1 && (
               <div className="space-y-6 pt-4">
-                <div><h1 className="text-[1.5rem] font-bold leading-tight">What should we call you, player?</h1><p className="mt-1.5 text-ink2">This is your name on the leaderboard of one.</p></div>
-                <Field label="Player name" error={nameErr}>
+                <div><h1 className="text-[1.5rem] font-bold leading-tight">Who is flying?</h1><p className="mt-1.5 text-ink2">And what is painted on the side of the ship? You can change both later.</p></div>
+                <Field label="Your name" error={nameErr}>
                   {(id) => <input id={id} autoFocus className={inputCls} value={name} maxLength={24} placeholder="Your name" autoComplete="given-name"
                     onChange={(e) => { setName(e.target.value); setNameErr('') }} onKeyDown={(e) => e.key === 'Enter' && next()} />}
+                </Field>
+                <Field label="Ship name">
+                  {(id) => <input id={id} className={inputCls} value={ship} maxLength={20} placeholder={DEFAULT_SHIP.name} onChange={(e) => setShip(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && next()} />}
                 </Field>
               </div>
             )}
@@ -135,7 +146,7 @@ export function OnboardingScreen() {
             )}
             {step === 3 && (
               <div className="space-y-5 pt-4">
-                <div><h1 className="text-[1.5rem] font-bold leading-tight">What do you want to level up?</h1><p className="mt-1.5 text-ink2">Pick a few skills. You can change these any time.</p></div>
+                <div><h1 className="text-[1.5rem] font-bold leading-tight">What are you training?</h1><p className="mt-1.5 text-ink2">Pick a few skills. You can change these any time.</p></div>
                 <div className="grid grid-cols-2 gap-3">
                   {SKILL_PRESETS.map((p) => {
                     const on = picked.includes(p.key)
@@ -178,8 +189,8 @@ export function OnboardingScreen() {
             )}
             {step === 4 && (
               <div className="space-y-5 pt-4">
-                <div><h1 className="text-[1.5rem] font-bold leading-tight">Your first quest</h1><p className="mt-1.5 text-ink2">Small and doable is best. Complete it to earn your first XP.</p></div>
-                <Field label="Quest">
+                <div><h1 className="text-[1.5rem] font-bold leading-tight">Your first mission</h1><p className="mt-1.5 text-ink2">Small and doable is best. Finishing it moves the ship.</p></div>
+                <Field label="Mission">
                   {(id) => <input id={id} className={inputCls} value={qTitle} maxLength={80} placeholder={suggestion?.title ?? 'e.g. Read for 15 minutes'}
                     onChange={(e) => { setQTitle(e.target.value); setQTouched(true) }} />}
                 </Field>
@@ -210,8 +221,8 @@ export function OnboardingScreen() {
           <Button size="lg" full onClick={next}>{step === 0 ? 'Begin' : step === 3 && selectedKeys.length === 0 ? 'Use suggested skills' : 'Continue'}</Button>
         ) : (
           <>
-            <Button size="lg" full onClick={() => finish(true)} disabled={!qTitle.trim()}>Start my journey</Button>
-            <Button variant="ghost" full onClick={() => finish(false)}>Skip, I’ll add quests later</Button>
+            <Button size="lg" full onClick={() => finish(true)} disabled={!qTitle.trim()}>Launch</Button>
+            <Button variant="ghost" full onClick={() => finish(false)}>Skip, I’ll add missions later</Button>
           </>
         )}
         {step > 0 && step < 4 && <Button variant="ghost" full onClick={() => setStep(step - 1)}>Back</Button>}

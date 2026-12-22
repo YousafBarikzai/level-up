@@ -27,12 +27,12 @@ export function ActivityScreen() {
   }, [recent])
 
   return (
-    <Screen title="Activity">
+    <Screen title="Activity" back>
       <Segmented label="Show" value={view} onChange={setView} options={[{ value: 'stats', label: 'Statistics' }, { value: 'log', label: 'History' }]} />
       {view === 'stats' ? <StatsView today={today} /> : (
       <section className="mt-7" aria-label="History">
         {groups.length === 0 ? (
-          <EmptyState icon="Activity" title="No activity yet" body="Complete a quest and it will show up here, newest first." />
+          <EmptyState icon="Activity" title="No activity yet" body="Complete a mission and it will show up here, newest first." />
         ) : (
           <div className="space-y-5">
             {groups.map(([date, items]) => (
@@ -66,7 +66,7 @@ export function ActivityScreen() {
 
       <ConfirmDialog
         open={!!target} title="Remove this entry?" confirmLabel="Remove"
-        body={target ? `“${target.questTitle}” will be removed and you will lose ${target.xp} XP. The quest becomes available again if it was done for the current day or week.` : ''}
+        body={target ? `“${target.questTitle}” will be removed and you will lose ${target.xp} XP. The mission becomes available again if it was done for the current day or week.` : ''}
         onCancel={() => setTarget(null)}
         onConfirm={() => { if (target) { undo(target.id); toast({ kind: 'info', title: 'Entry removed', subtitle: `−${target.xp} XP` }, 2500) } setTarget(null) }}
       />

@@ -8,7 +8,7 @@ import { FramedAvatar, Nameplate, usePlayerLook } from '../../components/ui/Play
 import { AscentBar, LevelCrest } from '../../components/ui/Progress'
 import { CelebrateFx } from '../../components/fx/CelebrationHost'
 import { MyNova } from '../../components/fx/Nova'
-import { Balance, CollectionNav } from './CollectionNav'
+import { Balance } from './CollectionNav'
 import { Dresser } from './Dresser'
 import { EditProfileSheet } from '../profile/EditProfile'
 import { equipped, PLAYER_SLOTS, type Item } from '../../domain/items'
@@ -21,7 +21,6 @@ export function StudioScreen() {
   const [edit, setEdit] = useState(false)
   return (
     <Screen title="Studio" back right={<Balance />}>
-      <CollectionNav />
       <Dresser slots={PLAYER_SLOTS} stage={(trial, pop) => <PlayerCardStage trial={trial} pop={pop} onEdit={() => setEdit(true)} />} />
       {edit && <EditProfileSheet open onClose={() => setEdit(false)} />}
     </Screen>

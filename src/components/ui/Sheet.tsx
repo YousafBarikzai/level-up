@@ -15,6 +15,8 @@ export function Sheet({ open, onClose, title, children, footer, headerRight }: {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
     const t = setTimeout(() => {
+      // someone quick may already be typing in another field: leave them there
+      if (panel.current?.contains(document.activeElement) && document.activeElement !== panel.current) return
       const first = panel.current?.querySelector<HTMLElement>('input, textarea, button[data-autofocus]')
       ;(first ?? panel.current)?.focus({ preventScroll: true })
     }, 60)

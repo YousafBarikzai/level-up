@@ -11,7 +11,7 @@ export function Fab() {
   if (touring || !(pathname === '/' || pathname === '/quests' || pathname.startsWith('/skills'))) return null
   const skillMatch = pathname.match(/^\/skills\/(.+)$/)
   const onSkillsList = pathname === '/skills'
-  const label = onSkillsList ? 'New skill' : 'New quest'
+  const label = onSkillsList ? 'New skill' : 'New mission'
   return (
     <button
       type="button" aria-label={label}

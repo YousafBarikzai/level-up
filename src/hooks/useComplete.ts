@@ -3,6 +3,7 @@ import { useUiStore, type Celebration } from '../store/useUiStore'
 import { MILESTONES } from '../domain/milestones'
 import { SKILL_MILESTONES, journeyName } from '../domain/skillpath'
 import { NOVA_LINES, novaStage } from '../domain/cosmetics'
+import { shipClass } from '../domain/ship'
 import { itemById } from '../domain/items'
 import { haptic } from './useFeedback'
 
@@ -24,7 +25,7 @@ export function playOut(res: CompleteResult, origin?: Point) {
     subtitle: `${names.join(', ') || res.completion.questTitle}${bonus ? ' · streak bonus' : ''}`,
     undoCompletionId: res.completion.id,
   })
-  ui.say(`Quest complete. Plus ${res.completion.xp} XP and ${res.coins} coins`)
+  ui.say(`Mission complete. Plus ${res.completion.xp} XP and ${res.coins} coins`)
   if (origin) {
     ui.burst({ x: origin.x, y: origin.y, text: `+${res.completion.xp} XP`, color: '#19D9A2' })
     ui.flyXp({ x: origin.x, y: origin.y, orbs: Math.min(9, 4 + Math.round(res.completion.xp / 40)) })
@@ -40,6 +41,8 @@ export function playOut(res: CompleteResult, origin?: Point) {
   for (const l of res.levelUps) {
     if (l.kind === 'player') {
       list.push({ type: 'level', from: l.from, to: l.to })
+      const x = shipClass(l.from).cls, y = shipClass(l.to).cls
+      if (y > x) list.push({ type: 'ship', from: x, to: y })
       const a = novaStage(l.from).stage, b = novaStage(l.to).stage
       if (b > a) list.push({ type: 'evolve', from: a, to: b })
     } else list.push({ type: 'skill', skillId: l.skillId!, from: l.from, to: l.to })
@@ -87,6 +90,11 @@ export function completeTemplate(id: string, origin?: Point) {
 }
 export function completeStep(campaignId: string, origin?: Point) {
   const res = useGameStore.getState().completeStep(campaignId)
+  if (res) playOut(res, origin)
+  return res
+}
+export function completeSignal(key: string, origin?: Point) {
+  const res = useGameStore.getState().completeSignal(key)
   if (res) playOut(res, origin)
   return res
 }

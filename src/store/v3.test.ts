@@ -42,7 +42,7 @@ describe('v2 -> v3 migration', () => {
     expect(s.cosmetics.theme).toBe('tide'); expect(s.cosmetics.nova).toBe('ember')
     expect(s.trees.a.nodes.length).toBeGreaterThan(5)
     expect(s.trees.a.template).toBe('football')
-    expect(s.notes).toContain('welcome-v3')
+    expect(s.notes).toContain('welcome-v4')
   })
   it('owns earned items at once, so nobody is flooded with unlocks', () => {
     const s = migrate(v2())

@@ -52,7 +52,7 @@ export function ChallengeLink({ kind }: { kind: 'c' | 'r' }) {
         <MyNova size={132} mood={kind === 'c' ? 'happy' : 'surprised'} />
         <p className="mt-3 font-semibold text-gold">{kind === 'c' ? `${shared.creator} ${shared.mode === 'team' ? 'wants you on the team' : 'challenges you'}` : `${result!.name} reports`}</p>
         <h2 className="mt-1 text-[1.5rem] font-bold leading-tight">{shared.title}</h2>
-        <p className="mt-1.5 text-ink2">Reach <b className="num text-ink">{shared.target}</b> {shared.skillName === 'Any skill' ? 'quests' : `${shared.skillName} quests`}{shared.mode === 'team' ? ' together' : ''} in <b className="num text-ink">{shared.days}</b> days</p>
+        <p className="mt-1.5 text-ink2">Reach <b className="num text-ink">{shared.target}</b> {shared.skillName === 'Any skill' ? 'missions' : `${shared.skillName} missions`}{shared.mode === 'team' ? ' together' : ''} in <b className="num text-ink">{shared.days}</b> days</p>
         {result && <p className="num mt-3 text-[2rem] font-bold">{result.completions}<span className="text-ink3">{shared.mode === 'team' ? ' towards ' : '/'}{shared.target}</span></p>}
       </div>
       <div className="mt-6"><SelfReportedNote compact /></div>

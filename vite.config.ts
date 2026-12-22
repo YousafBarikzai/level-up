@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'Level Up',
         short_name: 'Level Up',
-        description: 'Turn real-life progress into an RPG.',
+        description: 'Real life is the fuel. Finish real missions, build your ship, explore a galaxy.',
         theme_color: '#0A0D18',
         background_color: '#0A0D18',
         display: 'standalone',

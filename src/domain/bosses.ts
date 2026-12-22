@@ -26,7 +26,7 @@ export const BOSS_TEMPLATES: BossTemplate[] = [
     description: 'Guards the gate of habit. Only a seven-day streak will open it.',
     objective: { type: 'streak', target: 7 }, xpReward: 200 },
   { key: 'distraction-hydra', name: 'Distraction Hydra', art: 'hydra', color: '#22CDC0', attack: 'Three pings at once',
-    description: 'Silence one head and two more buzz. Twelve quests done in full will quiet all three.',
+    description: 'Silence one head and two more buzz. Twelve missions done in full will quiet all three.',
     objective: { type: 'completions', target: 12 }, xpReward: 320 },
   { key: 'comfort-golem', name: 'Comfort Golem', art: 'golem', color: '#F5B83D', attack: 'Warm blanket slam',
     description: 'Soft, heavy and very persuasive. It crumbles when you train the skill you have been avoiding.',
@@ -38,7 +38,7 @@ export const BOSS_TEMPLATES: BossTemplate[] = [
     description: 'It feeds on late nights. Ten active days in your streak bring the morning back.',
     objective: { type: 'streak', target: 10 }, xpReward: 300 },
   { key: 'chaos-wyrm', name: 'Chaos Wyrm', art: 'wyrm', color: '#FF8A4C', attack: 'Whirlwind of everything',
-    description: 'A storm of half-finished plans. Twenty quests, in any skill, will ground it.',
+    description: 'A storm of half-finished plans. Twenty missions, in any skill, will ground it.',
     objective: { type: 'completions', target: 20 }, xpReward: 500 },
   { key: 'plateau', name: 'Elite: The Plateau', art: 'elite', color: '#E56BFF', plus: true, attack: 'Wall of sameness',
     description: 'An advanced boss: twenty completions to break through the wall every learner hits.',
@@ -84,7 +84,7 @@ export interface BossProgress {
 export function objectiveText(o: BossObjective, skillName?: string): string {
   if (o.type === 'streak') return `Build a ${o.target}-day streak`
   if (o.type === 'oneoff') return `Finish ${o.target} one-off ${o.target === 1 ? 'task' : 'tasks'}`
-  return `Complete ${o.target} ${o.target === 1 ? 'quest' : 'quests'}${skillName ? ` in ${skillName}` : ''}`
+  return `Complete ${o.target} ${o.target === 1 ? 'mission' : 'missions'}${skillName ? ` in ${skillName}` : ''}`
 }
 
 /** Pure: boss health is derived from the completion log, so undo/history always stay consistent. */
@@ -104,7 +104,7 @@ export function bossProgress(
   }
   current = Math.min(current, o.target)
   const remaining = o.target - current
-  const unit = o.type === 'streak' ? (o.target === 1 ? 'day' : 'days') : o.type === 'oneoff' ? 'tasks' : 'quests'
+  const unit = o.type === 'streak' ? (o.target === 1 ? 'day' : 'days') : o.type === 'oneoff' ? 'tasks' : 'missions'
   return {
     current, target: o.target, remaining, hp: remaining / o.target, defeated: remaining === 0,
     label: `${current}/${o.target} ${unit}`,

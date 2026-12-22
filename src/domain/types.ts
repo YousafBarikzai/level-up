@@ -47,7 +47,7 @@ export interface Quest {
 
 export interface Completion {
   id: string
-  /** a quest id, or `tpl:<template>` (mission taken straight from the library), or `camp:<campaign>:<step>` */
+  /** a quest id, or `tpl:<template>` (mission taken straight from the library), or `camp:<campaign>:<step>`, or `sig:<destination>:<n>` */
   questId: string
   questTitle: string
   skillIds: string[]
@@ -112,8 +112,14 @@ export interface Challenge {
 export type CosmeticSlot =
   | 'theme' | 'nova' | 'form' | 'head' | 'face' | 'neck' | 'back' | 'fx' | 'idle'
   | 'bg' | 'frame' | 'plate' | 'emblem' | 'title' | 'xpbar' | 'celebrate'
+  | 'paint' | 'finish' | 'engine' | 'wings' | 'shield' | 'cockpit' // v4: how the ship looks
 
 export interface NovaColors { accent: string; accent2: string; body: string }
+
+export type ShipSystem = 'engine' | 'wings' | 'shield' | 'cockpit'
+export interface ShipColors { hull: string; trim: string; glow: string }
+/** v4: what the ship can do (marks). How it looks lives in `cosmetics`. */
+export interface ShipState extends Record<ShipSystem, number> { name: string; colors: ShipColors | null }
 
 /** What is equipped. Item keys per slot; '' = nothing in an optional slot. */
 export type Cosmetics = Record<CosmeticSlot, string> & { custom: NovaColors | null }
@@ -192,6 +198,10 @@ export interface GameState {
   prefs: Prefs
   goals: Goals
   mapAt: string
-  /** one-time hints already dismissed */
+  /** one-time hints still waiting to be read */
   notes: string[]
+  // ---- v4: the ship and the galaxy ----
+  ship: ShipState
+  /** destinations the player has travelled to. Never shrinks. */
+  discovered: string[]
 }

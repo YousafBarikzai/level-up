@@ -11,7 +11,6 @@ import { FxHost } from '../components/fx/FxHost'
 import { CelebrationHost } from '../components/fx/CelebrationHost'
 import { HomeScreen } from '../features/dashboard/HomeScreen'
 import { QuestsScreen } from '../features/quests/QuestsScreen'
-import { SkillsScreen } from '../features/skills/SkillsScreen'
 import { LandingScreen } from '../features/landing/LandingScreen'
 import { ShowcaseBar } from '../features/showcase/ShowcaseBar'
 import { NOVA_LINES } from '../domain/cosmetics'
@@ -20,6 +19,7 @@ import { useToday } from '../hooks/useToday'
 import { useUiStore } from '../store/useUiStore'
 
 // everything past the first two tabs loads on demand; the service worker precaches all of it for offline use
+const SkillsScreen = lazy(() => import('../features/skills/SkillsScreen').then((m) => ({ default: m.SkillsScreen })))
 const SkillDetail = lazy(() => import('../features/skills/SkillDetail').then((m) => ({ default: m.SkillDetail })))
 const ActivityScreen = lazy(() => import('../features/activity/ActivityScreen').then((m) => ({ default: m.ActivityScreen })))
 const ProfileScreen = lazy(() => import('../features/profile/ProfileScreen').then((m) => ({ default: m.ProfileScreen })))
@@ -31,7 +31,10 @@ const BossesScreen = lazy(() => import('../features/bosses/BossesScreen').then((
 const ArenaScreen = lazy(() => import('../features/bosses/ArenaScreen').then((m) => ({ default: m.ArenaScreen })))
 const ChallengesScreen = lazy(() => import('../features/challenges/ChallengesScreen').then((m) => ({ default: m.ChallengesScreen })))
 const ChallengeLink = lazy(() => import('../features/challenges/ChallengeLink').then((m) => ({ default: m.ChallengeLink })))
-const MapScreen = lazy(() => import('../features/map/MapScreen').then((m) => ({ default: m.MapScreen })))
+const GalaxyScreen = lazy(() => import('../features/galaxy/GalaxyScreen').then((m) => ({ default: m.GalaxyScreen })))
+const PlaceScreen = lazy(() => import('../features/galaxy/PlaceScreen').then((m) => ({ default: m.PlaceScreen })))
+const HangarScreen = lazy(() => import('../features/hangar/HangarScreen').then((m) => ({ default: m.HangarScreen })))
+const SettingsScreen = lazy(() => import('../features/profile/SettingsScreen').then((m) => ({ default: m.SettingsScreen })))
 const WardrobeScreen = lazy(() => import('../features/nova/WardrobeScreen').then((m) => ({ default: m.WardrobeScreen })))
 const StudioScreen = lazy(() => import('../features/nova/StudioScreen').then((m) => ({ default: m.StudioScreen })))
 const InventoryScreen = lazy(() => import('../features/nova/InventoryScreen').then((m) => ({ default: m.InventoryScreen })))
@@ -76,7 +79,10 @@ export function App() {
           <Route path="/discover" element={<DiscoverScreen />} />
           <Route path="/campaigns" element={<CampaignsScreen />} />
           <Route path="/campaigns/:id" element={<CampaignDetail />} />
-          <Route path="/map" element={<MapScreen />} />
+          <Route path="/map" element={<GalaxyScreen />} />
+          <Route path="/map/:key" element={<PlaceScreen />} />
+          <Route path="/hangar" element={<HangarScreen />} />
+          <Route path="/settings" element={<SettingsScreen />} />
           <Route path="/nova" element={<WardrobeScreen />} />
           <Route path="/studio" element={<StudioScreen />} />
           <Route path="/inventory" element={<InventoryScreen />} />

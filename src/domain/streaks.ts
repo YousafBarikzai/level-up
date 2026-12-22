@@ -46,18 +46,18 @@ export function streakIfCompletedToday(completions: Completion[], today: string,
   return activeDates(completions).has(today) ? n : n + 1
 }
 
-/** Longest break that is treated as rest automatically. Nobody loses a streak over a week off. */
+/** Longest break treated as rest automatically with the starting shield. Better shields cover longer breaks. */
 export const AUTO_REST_DAYS = 7
 
 /** Missed days since the last active day that should be recorded as rest (never a punishment). */
-export function autoRestDays(completions: Completion[], today: string, rest: readonly string[] = []): string[] {
+export function autoRestDays(completions: Completion[], today: string, rest: readonly string[] = [], cover = AUTO_REST_DAYS): string[] {
   const past = [...activeDates(completions)].filter((d) => d < today).sort()
   const last = past[past.length - 1]
   if (!last) return []
   const gap: string[] = []
   for (let d = addDays(last, 1); d < today; d = addDays(d, 1)) {
     gap.push(d)
-    if (gap.length > AUTO_REST_DAYS) return []
+    if (gap.length > cover) return []
   }
   return gap.filter((d) => !rest.includes(d))
 }

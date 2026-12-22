@@ -4,8 +4,11 @@ import { skillXpMap } from '../domain/progress'
 import { SKILL_MILESTONES, badgeId } from '../domain/skillpath'
 import { DEFAULT_LOADOUT, earnedItemIds, itemById } from '../domain/items'
 import { defaultTree } from '../domain/trees'
+import { LEGACY_LEVELS, REGIONS } from '../domain/map'
+import { DEFAULT_SHIP } from '../domain/ship'
+import { totalXp } from '../domain/progress'
 
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 export const defaultSettings = {
   weekStartsOn: 1 as const,
@@ -17,7 +20,7 @@ export const defaultCosmetics: GameState['cosmetics'] = { ...DEFAULT_LOADOUT, cu
 export const defaultPrefs: GameState['prefs'] = { workload: 'steady', interests: [] }
 export const defaultGoals: GameState['goals'] = { dailyQuests: 3, weeklyDays: 4, weeklyXp: 300 }
 
-/** The v3 slices, empty. Shared by a new game, the migration and the showcase. */
+/** The v3 and v4 slices, empty. Shared by a new game, the migration and the showcase. */
 export const odysseyDefaults = () => ({
   campaigns: {} as GameState['campaigns'],
   trees: {} as GameState['trees'],
@@ -31,6 +34,8 @@ export const odysseyDefaults = () => ({
   goals: { ...defaultGoals },
   mapAt: 'camp',
   notes: [] as string[],
+  ship: { ...DEFAULT_SHIP } as GameState['ship'],
+  discovered: ['camp'] as string[],
 })
 
 export function emptyState(): GameState {
@@ -81,6 +86,22 @@ const migrations: Record<number, Migration> = {
     next.fresh = earned.filter((id) => itemById.get(id)?.unlock.kind !== 'free')
     return next
   },
+  // v3 -> v4 (the ship and the galaxy): only adds. Every region that was open stays open, the engine is as good as
+  // those journeys needed (free of charge), and ship parts already deserved are owned at once.
+  3: (s) => {
+    const level = levelFromXp(totalXp(s)).level
+    const discovered = REGIONS.filter((r) => LEGACY_LEVELS[r.key] && level >= LEGACY_LEVELS[r.key]).map((r) => r.key)
+    const engine = Math.max(1, ...REGIONS.filter((r) => discovered.includes(r.key)).map((r) => r.range))
+    const next = {
+      ...s, schemaVersion: 4, discovered, ship: { ...DEFAULT_SHIP, engine }, cosmetics: { ...defaultCosmetics, ...(s.cosmetics ?? {}) },
+      notes: s.profile ? [...(s.notes ?? []).filter((n: string) => n !== 'welcome-v3'), 'welcome-v4'] : [],
+    }
+    const own = new Set<string>(next.unlocked ?? [])
+    const earned = earnedItemIds(next).filter((id) => !own.has(id))
+    next.unlocked = [...own, ...earned]
+    next.fresh = [...(next.fresh ?? []), ...earned.filter((id) => itemById.get(id)?.unlock.kind !== 'free')]
+    return next
+  },
 }
 
 const obj = <T,>(v: unknown, d: T): T => (v && typeof v === 'object' && !Array.isArray(v) ? (v as T) : d)
@@ -129,5 +150,7 @@ export function migrate(input: any): GameState {
     goals: { ...d.goals, ...obj(s.goals, {}) },
     mapAt: typeof s.mapAt === 'string' ? s.mapAt : d.mapAt,
     notes: arr(s.notes),
+    ship: { ...d.ship, ...obj(s.ship, {}) },
+    discovered: [...new Set(['camp', ...arr(s.discovered)])],
   }
 }

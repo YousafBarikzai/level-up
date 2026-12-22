@@ -123,7 +123,7 @@ describe('migration from V1 saves', () => {
     expect(m.challenges).toEqual({})
     expect(m.cosmetics).toMatchObject({ theme: 'aurora', nova: 'aurora' })
     expect(m.plusDemo).toBe(false)
-    expect(m.schemaVersion).toBe(3)
+    expect(m.schemaVersion).toBe(4)
   })
 })
 

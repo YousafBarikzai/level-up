@@ -4,6 +4,7 @@ import { Nova, useNovaLook } from '../fx/Nova'
 import { AscentBar } from './Progress'
 import { FramedAvatar, Nameplate, usePlayerLook } from './PlayerParts'
 import { Icon } from './Icon'
+import { MyShip } from '../ship/Ship'
 
 export const THEME_SWATCH: Record<string, [string, string]> = {
   aurora: ['#6F4FF5', '#19D9A2'], ember: ['#C2410C', '#FFA66B'], tide: ['#0E7490', '#67D4EE'], moss: ['#15803D', '#86E0A3'],
@@ -17,6 +18,9 @@ export function ItemPreview({ item, size = 72 }: { item: Item; size?: number }) 
   const me = usePlayerLook()
   const k = item.key
   switch (item.slot) {
+    case 'paint': case 'finish': return <MyShip size={size * 0.86} label={item.name} thrust="off" over={{ [item.slot]: k }} />
+    case 'shield': return <MyShip size={size * 0.86} label={item.name} thrust="off" shieldOn over={{ shield: k, shieldMk: 4 }} />
+    case 'engine': case 'wings': case 'cockpit': return <MyShip size={size} label={item.name} crop={item.slot} over={{ [item.slot]: k }} />
     case 'head': case 'face': case 'neck': case 'back': case 'fx':
       return <Nova size={size} label={item.name} stage={2} skin={nova.skin} custom={nova.custom} form={nova.form} {...{ [item.slot]: k }} />
     case 'form': return <Nova size={size} label={item.name} stage={nova.stage} skin={nova.skin} custom={nova.custom} form={k} />

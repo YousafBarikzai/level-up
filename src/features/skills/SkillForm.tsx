@@ -68,7 +68,7 @@ export function SkillFormSheet({ skillId, onClose }: { skillId?: string; onClose
       {skill && (
         <ConfirmDialog
           open={confirmDelete} title="Delete skill?" confirmLabel="Delete skill"
-          body={`“${skill.name}” will be removed and unlinked from its quests. Your XP history stays in Activity, but this skill's level is lost. Archive it instead to keep the progress.`}
+          body={`“${skill.name}” will be removed and unlinked from its missions. Your XP history stays in Activity, but this skill's level is lost. Archive it instead to keep the progress.`}
           onCancel={() => setConfirmDelete(false)}
           onConfirm={() => { deleteSkill(skill.id); setConfirmDelete(false); toast({ kind: 'info', title: 'Skill deleted' }, 2000); onClose() }}
         />

@@ -4,68 +4,20 @@ import { useUiStore, type Celebration } from '../../store/useUiStore'
 import { useGameStore } from '../../store/useGameStore'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { rankForLevel } from '../../domain/levels'
-import { NOVA_LINES, NOVA_STAGES } from '../../domain/cosmetics'
-import { attackName, objectiveText, DIFFICULTY_BOSS } from '../../domain/bosses'
+import { NOVA_LINES } from '../../domain/cosmetics'
 import { itemById, RARITY_COLOR, SLOT_LABEL } from '../../domain/items'
-import { REGIONS } from '../../domain/map'
+import { REGIONS, regionViews } from '../../domain/map'
 import { COINS } from '../../domain/coins'
 import { haptic } from '../../hooks/useFeedback'
 import { Button, SkillTile } from '../ui/primitives'
-import { BossArt } from '../ui/BossArt'
 import { Icon } from '../ui/Icon'
 import { ItemPreview } from '../ui/ItemPreview'
 import { Coin, usePlayerLook } from '../ui/PlayerParts'
 import { Scene } from '../art/Scene'
-import { CountUp } from './CountUp'
 import { MyNova } from './Nova'
+import { Embers, GOLD, next, Shell, stop, useScene, type P } from './Cinema'
+import { BossIntro, BossVictory, EvolveCinema, LaunchCinema, RefitCinema, ShipEvolution, Voyage } from './SpaceCinema'
 
-const GOLD = '#F5C451'
-const SHARDS = [
-  'polygon(0 0, 60% 0, 40% 55%, 0 45%)',
-  'polygon(60% 0, 100% 0, 100% 40%, 40% 55%)',
-  'polygon(0 45%, 40% 55%, 55% 100%, 0 100%)',
-  'polygon(40% 55%, 100% 40%, 100% 100%, 55% 100%)',
-]
-const FLING = [[-70, -50, -24], [64, -58, 20], [-56, 52, -16], [72, 44, 28]]
-type P<T extends Celebration['type']> = { c: Extract<Celebration, { type: T }>; remaining: number; onDone: () => void }
-
-/** Focus the main button once the scene has settled, so Enter always works. */
-function useScene(pattern: number[], focusAfter: number) {
-  const ref = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    haptic(pattern)
-    const t = setTimeout(() => ref.current?.focus({ preventScroll: true }), focusAfter)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  return ref
-}
-
-/** Dismisses with tap anywhere, Esc, or the Skip button. Never blocks input for longer than one tap. */
-function useSkip(onSkip: () => void) {
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); onSkip() } }
-    window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
-  }, [onSkip])
-}
-
-function Embers({ n = 26, color = GOLD }: { n?: number; color?: string }) {
-  const parts = useMemo(() => Array.from({ length: n }, (_, i) => ({
-    left: 6 + Math.random() * 88, size: 2 + Math.random() * 4, delay: 0.2 + Math.random() * 2.4, dur: 2.2 + Math.random() * 1.8,
-    dx: (Math.random() - 0.5) * 50, c: i % 5 === 0 ? '#FFE08A' : i % 7 === 0 ? '#A996FF' : color,
-  })), [n, color])
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {parts.map((p, i) => (
-        <span key={i} className="absolute bottom-[-10px] rounded-full" style={{
-          left: `${p.left}%`, width: p.size, height: p.size, background: p.c,
-          animation: `cz-ember ${p.dur}s ${p.delay}s ease-out both`, ['--dx' as string]: `${p.dx}px`,
-        }} />
-      ))}
-    </div>
-  )
-}
 
 /** The celebration effect the player has equipped. */
 export function CelebrateFx({ kind }: { kind: string }) {
@@ -85,36 +37,12 @@ export function CelebrateFx({ kind }: { kind: string }) {
   return <div className="cz-rays pointer-events-none absolute left-1/2 top-[38%] h-[170vmax] w-[170vmax]" aria-hidden="true" />
 }
 
-function Shell({ label, onSkip, children, bg = 'radial-gradient(120% 80% at 50% 38%, #1a1530 0%, #070a15 70%), #070a15', scene }: {
-  label: string; onSkip: () => void; children: React.ReactNode; bg?: string; scene?: string
-}) {
-  useSkip(onSkip)
-  return (
-    <motion.div
-      role="dialog" aria-modal="true" aria-label={label}
-      className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden px-6"
-      style={{ background: bg }} onClick={onSkip}
-      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
-    >
-      {scene && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] opacity-45" style={{ maskImage: 'linear-gradient(transparent, #000 65%)', WebkitMaskImage: 'linear-gradient(transparent, #000 65%)' }}><Scene name={scene} /></div>}
-      <button
-        type="button" onClick={(e) => { e.stopPropagation(); onSkip() }}
-        className="press absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-20 h-11 rounded-full px-4 text-[0.8125rem] font-semibold text-ink2"
-      >
-        Skip
-      </button>
-      {children}
-    </motion.div>
-  )
-}
-const next = (remaining: number) => (remaining > 1 ? 'Next' : 'Continue')
-const stop = (e: React.MouseEvent) => e.stopPropagation()
-
 function LevelCinema({ c, remaining, onDone }: P<'level'>) {
   const me = usePlayerLook()
   const oldRank = rankForLevel(c.from), newRank = rankForLevel(c.to)
   const rankUp = oldRank !== newRank
   const ref = useScene([30, 60, 40, 80, 120], 3900)
+  const opened = useGameStore.getState(), near = regionViews(opened).find((v) => v.ready)
   return (
     <Shell label={`Level up. You reached level ${c.to}`} onSkip={onDone} scene={me.bg}>
       <CelebrateFx kind={me.celebrate} />
@@ -143,89 +71,8 @@ function LevelCinema({ c, remaining, onDone }: P<'level'>) {
           </span>
         </div>
         <div className="mt-2" style={{ animation: 'cz-nova-in .9s 2.9s cubic-bezier(.2,.9,.3,1) both' }}><MyNova size={96} mood="celebrate" /></div>
+        {near && <p className="mt-2 text-[0.875rem] font-semibold" style={{ color: near.region.hue, animation: 'cz-rise .5s 3.3s both' }}>{near.hidden ? 'An unknown signal is now in range' : `${near.region.name} is now in range`}</p>}
         <Button ref={ref} size="lg" full className="mt-5" style={{ animation: 'cz-rise .5s 3.7s both' }} onClick={onDone}>{next(remaining)}</Button>
-      </div>
-    </Shell>
-  )
-}
-
-/** Nova dissolves into light and returns as the next stage. */
-/** accessories come off for an evolution, so the change of shape is what you see */
-const BARE = { head: '', neck: '', back: '', face: '' }
-function EvolveCinema({ c, remaining, onDone }: P<'evolve'>) {
-  const [done, setDone] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setDone(true), 1500); return () => clearTimeout(t) }, [])
-  const ref = useScene([20, 80, 20, 80, 160], 3200)
-  const name = NOVA_STAGES.find((s) => s.stage === c.to)?.name ?? 'Nova'
-  return (
-    <Shell label={`Nova evolved into ${name}`} onSkip={onDone} bg="radial-gradient(90% 60% at 50% 42%, #2a1f66 0%, #070a15 72%), #070a15">
-      <div className="pointer-events-none absolute left-1/2 top-0 h-full w-[180px] -translate-x-1/2" aria-hidden="true"><div className="h-full w-full" style={{ background: 'linear-gradient(90deg,transparent,rgba(233,228,255,.85),transparent)', animation: 'cz-pillar 1.5s 1s ease-in-out both' }} /></div>
-      <Embers n={24} color="#A996FF" />
-      <div className="relative flex w-full max-w-[340px] flex-col items-center text-center" onClick={stop}>
-        <p className="micro h-4">{!done && 'Something is happening'}</p>
-        <div className="relative my-4 h-[190px] w-[190px]">
-          <div className="absolute inset-0" style={{ animation: 'cz-whiten 1.4s .5s ease-in both' }}><MyNova size={190} mood="surprised" over={{ ...BARE, stage: c.from }} /></div>
-          <div className="absolute inset-0" style={{ animation: 'cz-bloom 1s 1.8s cubic-bezier(.2,1,.3,1) both' }}><MyNova size={190} mood="celebrate" over={{ ...BARE, stage: c.to }} /></div>
-        </div>
-        <h2 className="num text-[1.875rem] font-bold" style={{ animation: 'cz-slam .5s 2.4s cubic-bezier(.2,1.4,.3,1) both' }}>{name}</h2>
-        <p className="mt-1 text-ink2" style={{ animation: 'cz-rise .5s 2.8s both' }}>Nova has evolved with you</p>
-        <Button ref={ref} size="lg" full className="mt-6" style={{ animation: 'cz-rise .5s 3.1s both' }} onClick={onDone}>{next(remaining)}</Button>
-      </div>
-    </Shell>
-  )
-}
-
-/** Letterboxed entrance: silhouette, flash, name. */
-function BossIntro({ c, remaining, onDone }: P<'intro'>) {
-  const b = c.boss
-  const skill = useGameStore((s) => (b.objective.type === 'completions' && b.objective.skillId ? s.skills[b.objective.skillId]?.name : undefined))
-  const ref = useScene([60, 120, 160], 2400)
-  return (
-    <Shell label={`${b.name} appears`} onSkip={onDone} bg={`radial-gradient(90% 60% at 50% 46%, ${b.color}40 0%, transparent 70%), #05070f`}>
-      <span className="absolute inset-x-0 top-0 h-[11%] origin-top bg-black" style={{ animation: 'cz-bar-in .4s ease-out both' }} aria-hidden="true" />
-      <span className="absolute inset-x-0 bottom-0 h-[11%] origin-bottom bg-black" style={{ animation: 'cz-bar-in .4s ease-out both' }} aria-hidden="true" />
-      <div className="relative flex w-full max-w-[340px] flex-col items-center text-center" onClick={stop}>
-        <div style={{ animation: 'cz-quake .5s 1.2s linear both' }}><div style={{ animation: 'cz-loom 1.5s .3s cubic-bezier(.2,.8,.2,1) both' }}><BossArt art={b.art} color={b.color} size={210} phase={(b.difficulty ?? 'normal') === 'legend' ? 2 : 1} /></div></div>
-        <h2 className="num mt-4 text-[1.875rem] font-bold uppercase leading-none" style={{ color: b.color, animation: 'cz-slam .5s 1.35s cubic-bezier(.2,1.4,.3,1) both' }}>{b.name}</h2>
-        <p className="mt-3 max-w-[30ch] text-ink2" style={{ animation: 'cz-rise .5s 1.8s both' }}>{objectiveText(b.objective, skill)} to bring it down.</p>
-        <p className="mt-2 text-[0.8125rem] text-ink3" style={{ animation: 'cz-rise .5s 2s both' }}>{b.difficulty ? `${DIFFICULTY_BOSS[b.difficulty].label} · ` : ''}Attack: {attackName(b)}</p>
-        <Button ref={ref} size="lg" full className="mt-6" style={{ animation: 'cz-rise .5s 2.2s both' }} onClick={onDone}>{remaining > 1 ? 'Next' : 'Begin the fight'}</Button>
-      </div>
-    </Shell>
-  )
-}
-
-/** Three beats: Nova lands the final blow, the boss shatters, the spoils are counted. */
-function BossVictory({ c, remaining, onDone }: P<'boss'>) {
-  const b = c.boss
-  const ref = useScene([20, 300, 60, 40, 160], 3300)
-  return (
-    <Shell label={`Victory. ${b.name} defeated`} onSkip={onDone} bg={`radial-gradient(110% 80% at 50% 36%, ${b.color}33 0%, transparent 68%), #070a15`}>
-      <div className="pointer-events-none absolute inset-0 bg-white" aria-hidden="true" style={{ opacity: 0, animation: 'cz-flash .5s 1.15s ease-out both' }} />
-      <Embers n={20} color={b.color} />
-      <div className="relative flex w-full max-w-[340px] flex-col items-center text-center" onClick={stop}>
-        <div className="relative h-[180px] w-[180px]" style={{ animation: 'cz-shake .6s .7s ease-out both' }}>
-          <div className="absolute inset-0" style={{ animation: 'cz-vanish .01s 1.2s forwards' }}><BossArt art={b.art} color={b.color} size={180} phase={2} /></div>
-          <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full" aria-hidden="true" style={{ overflow: 'visible' }}>
-            <path d="M-6 96 Q52 60 104 2" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: 'cz-slash .55s .62s ease-out both' }} />
-            <path d="M-4 10 Q46 46 108 90" stroke={GOLD} strokeWidth="3" fill="none" strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1, animation: 'cz-slash .55s .8s ease-out both' }} />
-          </svg>
-          {SHARDS.map((clip, i) => (
-            <div key={i} className="absolute inset-0 opacity-0" style={{
-              clipPath: clip, animation: 'cz-shard 1.1s 1.2s cubic-bezier(.2,.7,.3,1) both',
-              ['--sx' as string]: `${FLING[i][0]}px`, ['--sy' as string]: `${FLING[i][1]}px`, ['--sr' as string]: `${FLING[i][2]}deg`,
-            }}><BossArt art={b.art} color={b.color} size={180} /></div>
-          ))}
-          <div className="absolute bottom-0 left-0" style={{ opacity: 0, animation: 'cz-strike 1s .1s ease-in-out both' }}><MyNova size={84} mood="focused" /></div>
-          <div className="absolute inset-0 flex items-center justify-center" style={{ animation: 'cz-pop .6s 2s cubic-bezier(.2,1.3,.3,1) both' }}><MyNova size={140} mood="celebrate" /></div>
-        </div>
-        <h2 className="num mt-3 text-[2.25rem] font-bold leading-none tracking-[0.12em]" style={{ color: GOLD, animation: 'cz-slam .5s 1.6s cubic-bezier(.2,1.4,.3,1) both' }}>VICTORY</h2>
-        <p className="mt-2 text-ink2" style={{ animation: 'cz-rise .5s 2s both' }}>{b.name} has fallen</p>
-        <div className="num mt-4 flex items-center gap-5 text-[1.375rem] font-bold" style={{ animation: 'cz-rise .5s 2.5s both' }}>
-          <span className="text-emerald">+<CountUp value={b.xpReward} duration={900} /> XP</span>
-          <span className="inline-flex items-center gap-1.5 text-gold"><Coin size={22} />+{Math.round(b.xpReward / COINS.bossShare)}</span>
-        </div>
-        <Button ref={ref} size="lg" full className="mt-6" style={{ animation: 'cz-rise .5s 3.1s both' }} onClick={onDone}>{next(remaining)}</Button>
       </div>
     </Shell>
   )
@@ -371,6 +218,10 @@ export function CelebrationHost() {
   const k = `c${seq.current.n}`
   return (
     <AnimatePresence mode="wait">
+      {cur?.type === 'launch' && <LaunchCinema key={k} c={cur} {...p} />}
+      {cur?.type === 'voyage' && <Voyage key={k} c={cur} {...p} />}
+      {cur?.type === 'refit' && <RefitCinema key={k} c={cur} {...p} />}
+      {cur?.type === 'ship' && <ShipEvolution key={k} c={cur} {...p} />}
       {cur?.type === 'level' && <LevelCinema key={k} c={cur} {...p} />}
       {cur?.type === 'evolve' && <EvolveCinema key={k} c={cur} {...p} />}
       {cur?.type === 'intro' && <BossIntro key={k} c={cur} {...p} />}

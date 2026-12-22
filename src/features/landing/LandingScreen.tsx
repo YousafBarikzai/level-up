@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { ArrowRight, Presentation, Smartphone } from 'lucide-react'
-import { Scene } from '../../components/art/Scene'
-import { sceneGround } from '../../components/art/scenes'
+import { Place, Stars } from '../../components/space/Place'
+import { MyShip } from '../../components/ship/Ship'
+import { HowToPlay } from '../command/Notes'
 import { Nova } from '../../components/fx/Nova'
 import { Button } from '../../components/ui/primitives'
 import { Sheet } from '../../components/ui/Sheet'
@@ -21,14 +22,16 @@ export function LandingScreen({ onStart }: { onStart: () => void }) {
   return (
     <div className="fixed inset-0 overflow-y-auto bg-bg">
       <main className="mx-auto max-w-[560px]" style={{ paddingBottom: 'calc(var(--sab) + 2.5rem)' }}>
-        <section className="relative flex min-h-[min(100dvh,860px)] flex-col justify-end overflow-hidden" style={{ background: sceneGround('camp') }}>
-          <div className="absolute inset-x-0 top-0 h-[68%]"><Scene name="camp" /></div>
-          <div className="absolute inset-x-0 top-[38%] h-[30%]" style={{ background: `linear-gradient(180deg, transparent, ${sceneGround('camp')})` }} />
+        <section className="relative flex min-h-[min(100dvh,860px)] flex-col justify-end overflow-hidden bg-[#05070f]">
+          <Stars hue="#FF8FB8" hue2="#6F4FF5" fast />
+          <div className="absolute -right-24 top-[7%]" aria-hidden="true"><Place k="bloom" size={300} /></div>
+          <div className="absolute -left-16 top-[40%]" aria-hidden="true"><Place k="camp" size={170} /></div>
+          <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-bg via-bg/85 to-transparent" />
           <p className="num absolute inset-x-0 text-center text-[1.125rem] font-bold" style={{ top: 'calc(var(--sat) + 18px)' }}>Level Up</p>
-          <motion.div {...rise(0)} className="relative flex justify-center"><Nova size={196} stage={3} mood="happy" neck="scarf" fx="fireflies" /></motion.div>
+          <motion.div {...rise(0)} className="relative flex items-end justify-center"><div className="sh-hover"><span className="block rotate-[24deg]"><MyShip size={196} thrust="full" label="Your ship" /></span></div><div className="-ml-10 mb-1"><Nova size={104} stage={3} mood="happy" neck="scarf" /></div></motion.div>
           <div className="relative px-5 pb-7 pt-3">
-            <motion.h1 {...rise(1)} className="text-center text-[2.375rem] font-extrabold leading-[1.05]">Your life is the game.</motion.h1>
-            <motion.p {...rise(2)} className="mx-auto mt-3 max-w-[31ch] text-center text-[1.0625rem] text-ink2">Finish real quests. Grow real skills. Nova grows with you.</motion.p>
+            <motion.h1 {...rise(1)} className="text-center text-[2.375rem] font-extrabold leading-[1.05]">Real life is the fuel.</motion.h1>
+            <motion.p {...rise(2)} className="mx-auto mt-3 max-w-[31ch] text-center text-[1.0625rem] text-ink2">Finish real missions. Build your ship. See how far you get.</motion.p>
             <motion.div {...rise(3)} className="mt-6 space-y-3">
               <Button size="lg" full onClick={onStart}>Start Your Journey <ArrowRight size={18} /></Button>
               <div className="grid grid-cols-2 gap-3">
@@ -39,6 +42,7 @@ export function LandingScreen({ onStart }: { onStart: () => void }) {
           </div>
         </section>
 
+        <div className="px-5"><HowToPlay /></div>
         <section className="flex items-center gap-4 px-5 pt-10">
           <div className="min-w-0 flex-1"><h2 className="text-[1.375rem] font-bold leading-tight">Bosses fall to real work</h2><p className="mt-2 text-ink2">Five study sessions bring down the Revision Titan. Tapping does nothing. Turning up does.</p></div>
           <BossArt art="titan" color="#6D7CFF" size={142} phase={2} />
@@ -51,9 +55,9 @@ export function LandingScreen({ onStart }: { onStart: () => void }) {
           <div className="min-w-0 flex-1"><h2 className="text-[1.375rem] font-bold leading-tight">Every skill is a tree</h2><p className="mt-2 text-ink2">Quran, football, revision, coding. Grow the ready-made trees or plant your own.</p></div>
         </section>
         <section className="px-5 pt-10">
-          <h2 className="text-[1.375rem] font-bold leading-tight">A world that opens as you do</h2>
-          <div className="mt-4 grid h-[150px] grid-cols-3 gap-1.5 overflow-hidden rounded-[18px]" aria-hidden="true">{['woods', 'harbour', 'city'].map((k) => <div key={k} className="relative overflow-hidden"><Scene name={k} drift={false} /></div>)}</div>
-          <p className="mt-3 text-ink2">Eight regions, from Lantern Camp to Dawn Summit. Rest days never cost you anything.</p>
+          <h2 className="text-[1.375rem] font-bold leading-tight">Twelve worlds to find</h2>
+          <div className="mt-4 flex items-center justify-between" aria-hidden="true">{['woods', 'relay', 'veil', 'unknown'].map((k) => <Place key={k} k={k} size={78} />)}</div>
+          <p className="mt-3 text-ink2">Each has missions found nowhere else. Two are not on the chart. Rest days never cost you anything.</p>
         </section>
         <p className="mt-12 px-5 text-center text-[0.8125rem] text-ink3">Free. Works offline. Your data stays on your phone.</p>
       </main>

@@ -28,7 +28,7 @@ export function ShowcaseBar() {
         <Presentation size={16} className="shrink-0 text-gold" aria-hidden="true" />
         <p className="min-w-0 flex-1 py-1.5 leading-tight"><span className="block font-semibold text-gold">Showcase Mode</span><span className="block text-[0.6875rem] text-ink2">Sample data, not your progress</span></p>
         <button type="button" onClick={() => setOpen(true)} aria-label="Demo tools" className="press h-11 rounded-full px-3 font-semibold text-ink">Tools</button>
-        <button type="button" onClick={() => { exit(); toast({ kind: 'info', title: 'Back to your profile', subtitle: 'Your real progress was never changed' }, 3200) }}
+        <button type="button" onClick={() => { exit(); location.hash = '#/'; toast({ kind: 'info', title: 'Back to your profile', subtitle: 'Your real progress was never changed' }, 3200) }}
           className="press flex h-11 items-center gap-1 rounded-full px-3 font-semibold text-ink2"><X size={15} /> Exit</button>
       </div>
       <Tour />
@@ -51,7 +51,7 @@ function DemoPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   const complete = () => run(() => {
     const v = views.find((x) => x.status === 'available' && x.quest.id !== 'qRev')
-    if (v) toggle(v.quest.id, false, mid()); else done('All sample quests done')
+    if (v) toggle(v.quest.id, false, mid()); else done('All sample missions done')
   })
   const boss = () => run(() => {
     const v = views.find((x) => x.quest.id === 'qRev' && x.status === 'available')
@@ -63,8 +63,12 @@ function DemoPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
   })
   const stage = novaStage(levelFromXp(totalXp(state)).level).stage
   const list: [string, string, string, () => void][] = [
-    ['Route', 'Replay the guided tour', 'Seven stops, about 75 seconds', () => { state.resetAll(); onClose(); setTimeout(() => { setTour(null); setTimeout(() => setTour(0), 30) }, 320) }],
-    ['Zap', 'Complete a quest', 'XP orbs fly to the bar', complete],
+    ['Route', 'Replay the guided voyage', 'Six legs, about 80 seconds', () => { state.resetAll(); onClose(); setTimeout(() => { setTour(null); setTimeout(() => setTour(0), 30) }, 320) }],
+    ['Rocket', 'Launch the ship', 'Out of the hangar', () => run(() => queue([{ type: 'launch' }]))],
+    ['Orbit', 'Discover a mysterious galaxy', 'Hyperspace, then a rift', () => run(() => queue([{ type: 'voyage', from: 'ridge', to: 'cradle', first: true }]))],
+    ['Shield', 'Upgrade the shield', 'In the refit bay', () => run(() => queue([{ type: 'refit', system: 'shield', mark: 4 }]))],
+    ['Crown', 'Evolve the ship', 'Cruiser becomes Odyssey class', () => run(() => queue([{ type: 'ship', from: 4, to: 5 }]))],
+    ['Zap', 'Complete a mission', 'XP orbs fly to the bar', complete],
     ['Star', 'Level up', 'The full cinematic', levelUp],
     ['Sparkles', 'Evolve Nova', 'Prime becomes Supernova', () => run(() => queue([{ type: 'evolve', from: Math.min(4, stage), to: Math.min(4, stage) + 1 }]))],
     ['Trophy', 'Unlock an achievement', 'Gold banner', () => run(() => queue([{ type: 'unlock', title: 'Week Warrior', subtitle: 'Achievement · 7-day streak', icon: 'Trophy' }]))],

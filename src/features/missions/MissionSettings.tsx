@@ -12,7 +12,7 @@ import { NOVA_LINES } from '../../domain/cosmetics'
 import type { Goals, Workload } from '../../domain/types'
 
 const GOALS: { key: keyof Goals; label: string; step: number; min: number; max: number; unit: string }[] = [
-  { key: 'dailyQuests', label: 'Quests a day', step: 1, min: 1, max: 20, unit: '' },
+  { key: 'dailyQuests', label: 'Missions a day', step: 1, min: 1, max: 20, unit: '' },
   { key: 'weeklyDays', label: 'Active days a week', step: 1, min: 1, max: 7, unit: '' },
   { key: 'weeklyXp', label: 'XP a week', step: 50, min: 50, max: 10000, unit: ' XP' },
 ]
@@ -54,7 +54,7 @@ export function MissionSettings({ onClose }: { onClose: () => void }) {
         </section>
         <section className="flex items-center gap-3">
           <Moon size={20} className="shrink-0 text-violet-soft" aria-hidden="true" />
-          <div className="flex-1"><p className="font-semibold">Rest today</p><p className="text-[0.8125rem] text-ink2">{doneToday ? 'You have already done something today, so your streak is safe.' : 'Keeps your streak. You can still do a quest if you feel like it.'}</p></div>
+          <div className="flex-1"><p className="font-semibold">Rest today</p><p className="text-[0.8125rem] text-ink2">{doneToday ? 'You have already done something today, so your streak is safe.' : 'Keeps your streak. You can still do a mission if you feel like it.'}</p></div>
           <Switch label="Rest today" checked={resting} onChange={(v) => { if (doneToday) return; toggleRest(today); if (v) react('sleepy', NOVA_LINES.rest[Math.floor(Math.random() * NOVA_LINES.rest.length)], 6000) }} />
         </section>
         <section>

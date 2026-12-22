@@ -37,7 +37,7 @@ export function SummonSheet({ template: t, onClose }: { template?: BossTemplate;
   }
   const focus = skills.length > 0 && (
     <div>
-      <p className="mb-2 text-[0.8125rem] font-medium text-ink2">Which quests hurt it?</p>
+      <p className="mb-2 text-[0.8125rem] font-medium text-ink2">Which missions hurt it?</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Focus skill">
         <Chip active={!skillId} onClick={() => setSkillId('')}>Any skill</Chip>
         {skills.map((s) => <Chip key={s.id} active={skillId === s.id} color={s.color} onClick={() => setSkillId(s.id)}><Icon name={s.icon} size={15} />{s.name}</Chip>)}
@@ -81,7 +81,7 @@ export function SummonSheet({ template: t, onClose }: { template?: BossTemplate;
         </div>
         <ColorPicker value={color} onChange={setColor} />
         <div className="space-y-3">
-          <Segmented label="Objective" value={type} onChange={setType} options={[{ value: 'completions', label: 'Quests' }, { value: 'oneoff', label: 'One-offs' }, { value: 'streak', label: 'Streak' }]} />
+          <Segmented label="Objective" value={type} onChange={setType} options={[{ value: 'completions', label: 'Missions' }, { value: 'oneoff', label: 'One-offs' }, { value: 'streak', label: 'Streak' }]} />
           <div className="flex items-center gap-3"><input aria-label="How many" inputMode="numeric" className={`${inputCls} !w-20 text-center`} value={target} onChange={(e) => setTarget(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} /><p className="text-ink2">{objectiveText({ type, target: n } as BossObjective, skills.find((s) => s.id === skillId)?.name)}.</p></div>
         </div>
         {type === 'completions' && focus}

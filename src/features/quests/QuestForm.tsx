@@ -53,22 +53,22 @@ export function QuestFormSheet({ questId, skillId, templateId, onClose, onSwitch
       recurrence, tier, dueDate: recurrence === 'once' ? dueDate : '',
       minutes: mins > 0 ? Math.min(mins, 600) : undefined, templateId: quest?.templateId ?? tpl?.id,
     }
-    if (quest) { updateQuest(quest.id, input); toast({ kind: 'info', title: 'Quest updated' }, 2000) }
-    else { addQuest(input); toast({ kind: 'info', title: 'Quest created', subtitle: `+${xpShown} XP when completed` }, 2500) }
+    if (quest) { updateQuest(quest.id, input); toast({ kind: 'info', title: 'Mission updated' }, 2000) }
+    else { addQuest(input); toast({ kind: 'info', title: 'Mission created', subtitle: `+${xpShown} XP when completed` }, 2500) }
     onClose()
   }
 
   return (
     <>
       <Sheet
-        open onClose={onClose} title={quest ? 'Edit quest' : tpl ? 'Make it yours' : 'New quest'}
+        open onClose={onClose} title={quest ? 'Edit mission' : tpl ? 'Make it yours' : 'New mission'}
         headerRight={!quest && !tpl ? (
           <button type="button" onClick={onSwitchToSkill} className="press h-11 whitespace-nowrap rounded-full px-2 text-[0.8125rem] font-semibold text-violet-soft">+ Skill</button>
         ) : undefined}
-        footer={<Button size="lg" full onClick={save}>{quest ? 'Save changes' : tpl ? 'Add quest' : 'Create quest'}</Button>}
+        footer={<Button size="lg" full onClick={save}>{quest ? 'Save changes' : tpl ? 'Add mission' : 'Create mission'}</Button>}
       >
         <form className="space-y-5 pb-2" onSubmit={(e) => { e.preventDefault(); save() }}>
-          <Field label="Quest" error={error}>
+          <Field label="Mission" error={error}>
             {(id) => (
               <input id={id} className={inputCls} value={title} maxLength={80} placeholder="e.g. Revise 1 page of Surah Al-Mulk"
                 onChange={(e) => { setTitle(e.target.value); setError('') }} />
@@ -76,7 +76,7 @@ export function QuestFormSheet({ questId, skillId, templateId, onClose, onSwitch
           </Field>
 
           {!quest && !tpl && (
-            <button type="button" onClick={() => { onClose(); nav('/discover') }} className="press -mt-2 flex min-h-11 items-center gap-2 text-[0.8125rem] font-semibold text-violet-soft"><Compass size={17} />Need an idea? Browse the quest library</button>
+            <button type="button" onClick={() => { onClose(); nav('/discover') }} className="press -mt-2 flex min-h-11 items-center gap-2 text-[0.8125rem] font-semibold text-violet-soft"><Compass size={17} />Need an idea? Browse the mission library</button>
           )}
 
           <div className="space-y-2">
@@ -119,7 +119,7 @@ export function QuestFormSheet({ questId, skillId, templateId, onClose, onSwitch
           <div className="space-y-2">
             <p className="text-[0.8125rem] font-medium text-ink2">Importance</p>
             <Segmented label="Importance" value={tier} onChange={setTier}
-              options={[{ value: 'side', label: 'Side quest' }, { value: 'main', label: 'Main quest' }]} />
+              options={[{ value: 'side', label: 'Side mission' }, { value: 'main', label: 'Main mission' }]} />
           </div>
 
           <div className="flex items-center justify-between gap-3">
@@ -137,16 +137,16 @@ export function QuestFormSheet({ questId, skillId, templateId, onClose, onSwitch
             {(id) => <textarea id={id} className={`${inputCls} !h-24 py-3`} value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} />}
           </Field>
 
-          {quest && <Button type="button" variant="danger" full onClick={() => setConfirmDelete(true)}>Delete quest</Button>}
+          {quest && <Button type="button" variant="danger" full onClick={() => setConfirmDelete(true)}>Delete mission</Button>}
           <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
         </form>
       </Sheet>
       {quest && (
         <ConfirmDialog
-          open={confirmDelete} title="Delete quest?" confirmLabel="Delete quest"
+          open={confirmDelete} title="Delete mission?" confirmLabel="Delete mission"
           body={`“${quest.title}” will be deleted. XP you already earned from it is kept in your history.`}
           onCancel={() => setConfirmDelete(false)}
-          onConfirm={() => { useGameStore.getState().deleteQuest(quest.id); setConfirmDelete(false); toast({ kind: 'info', title: 'Quest deleted' }, 2000); onClose() }}
+          onConfirm={() => { useGameStore.getState().deleteQuest(quest.id); setConfirmDelete(false); toast({ kind: 'info', title: 'Mission deleted' }, 2000); onClose() }}
         />
       )}
     </>

@@ -28,12 +28,14 @@ export interface Item {
 
 export const SLOT_LABEL: Record<CosmeticSlot, string> = {
   theme: 'Colour theme', nova: 'Colours', form: 'Form', head: 'Head', face: 'Face', neck: 'Neck', back: 'Back', fx: 'Aura', idle: 'Mood',
+  paint: 'Paint', finish: 'Material', engine: 'Engine', wings: 'Wings', shield: 'Shield', cockpit: 'Cockpit',
   bg: 'Backdrop', frame: 'Frame', plate: 'Nameplate', emblem: 'Emblem', title: 'Title', xpbar: 'XP bar', celebrate: 'Celebration',
 }
 /** Slots that can be left empty. */
 export const OPTIONAL_SLOTS: CosmeticSlot[] = ['head', 'face', 'neck', 'back', 'fx', 'emblem']
 export const ACCESSORY_SLOTS: CosmeticSlot[] = ['head', 'face', 'neck', 'back', 'fx']
 export const NOVA_SLOTS: CosmeticSlot[] = ['head', 'face', 'neck', 'back', 'fx', 'form', 'nova', 'idle']
+export const SHIP_SLOTS: CosmeticSlot[] = ['paint', 'finish', 'engine', 'wings', 'shield', 'cockpit']
 export const PLAYER_SLOTS: CosmeticSlot[] = ['bg', 'frame', 'plate', 'title', 'emblem', 'xpbar', 'theme', 'celebrate']
 
 const U: Record<string, (v: string) => Unlock> = {
@@ -94,12 +96,12 @@ idle|bounce|Little Bounce|c|Cosy Corner|ms=first-quest
 idle|sway|Daydream Sway|c|Wildwood|shop=40
 idle|spin|Victory Spin|r|Dawn Order|bosses=1
 bg|midnight|Midnight|c|Originals|free
-bg|camp|Lantern Camp|c|Cosy Corner|region=camp
+bg|camp|Lantern Moon|c|Cosy Corner|region=camp
 bg|woods|Whisperwood|r|Wildwood|region=woods
 bg|scholars|Scholar's Reach|r|Scholars|region=scholars
-bg|ridge|Iron Ridge|e|The Forge|region=ridge
+bg|ridge|Iron Belt|e|The Forge|region=ridge
 bg|nebula|Nebula|r|Deep Field|shop=130
-bg|dawn|Dawn|l|Dawn Order|region=summit
+bg|dawn|Dawn Star|l|Dawn Order|region=summit
 frame|ring|Plain Ring|c|Originals|free
 frame|hex|Hexguard|c|Dawn Order|level=3
 frame|laurel|Laurel|r|Dawn Order|ms=player-5
@@ -143,6 +145,41 @@ theme|moss|Moss|c|Wildwood|shop=80
 theme|rose|Rose|c|Cosy Corner|shop=80
 theme|void|Void|e|Plus preview|plus
 theme|solar|Solar|e|Plus preview|plus
+paint|comet|Comet White|c|Shipyard|free
+paint|dusk|Dusk Violet|c|Shipyard|level=2
+paint|ember|Ember Red|c|Shipyard|shop=40
+paint|tide|Deep Tide|c|Shipyard|shop=40
+paint|moss|Whisper Green|r|Voyager|region=woods
+paint|rose|Nebula Rose|r|Voyager|region=bloom
+paint|night|Nightrunner|r|Shipyard|streak=10
+paint|gold|Dawn Gold|l|Voyager|region=summit
+paint|custom|Your own paint|c|Shipyard|free
+finish|satin|Satin|c|Shipyard|free
+finish|carbon|Carbon Weave|r|Shipyard|shop=90
+finish|chrome|Mirror Chrome|e|Shipyard|shop=200
+finish|crystal|Living Crystal|e|Deep Signal|region=veil
+finish|gilded|Gilded Edge|l|Shipyard|level=24
+engine|pulse|Pulse Drive|c|Shipyard|free
+engine|ion|Ion Ring|r|Shipyard|shop=80
+engine|fusion|Fusion Bell|r|Voyager|region=ridge
+engine|solar|Solar Forge|e|Voyager|bosses=5
+engine|comet|Comet Heart|l|Deep Signal|region=cradle
+wings|swept|Swept Wings|c|Shipyard|free
+wings|delta|Delta Wings|c|Shipyard|level=5
+wings|manta|Manta Wings|r|Shipyard|shop=120
+wings|dragonfly|Dragonfly Wings|r|Voyager|nodes=10
+wings|blade|Forward Blades|e|Shipyard|boss=distraction-hydra
+wings|phoenix|Phoenix Wings|l|Deep Signal|ms=streak-30
+shield|halo|Halo|c|Shipyard|free
+shield|hex|Hex Lattice|r|Shipyard|shop=80
+shield|petal|Petal Ward|r|Voyager|camps=1
+shield|aegis|Aegis Plates|e|Shipyard|boss=consistency-guardian
+shield|aurora|Aurora Veil|e|Deep Signal|camps=3
+cockpit|dome|Glass Dome|c|Shipyard|free
+cockpit|visor|Racer Visor|c|Shipyard|shop=60
+cockpit|spire|Spire Canopy|r|Voyager|region=relay
+cockpit|panorama|Panorama Deck|r|Shipyard|shop=130
+cockpit|prism|Prism Bridge|e|Voyager|region=harbour
 `
 export const ITEMS: Item[] = RAW.trim().split('\n').map((l) => {
   const [slot, key, name, rar, collection, un] = l.split('|')
@@ -213,5 +250,6 @@ export function equipped(s: Pick<GameState, 'unlocked' | 'plusDemo' | 'cosmetics
 }
 export const DEFAULT_LOADOUT: Record<CosmeticSlot, string> = {
   theme: 'aurora', nova: 'aurora', form: 'nova', head: '', face: '', neck: '', back: '', fx: '', idle: 'float',
+  paint: 'comet', finish: 'satin', engine: 'pulse', wings: 'swept', shield: 'halo', cockpit: 'dome',
   bg: 'midnight', frame: 'ring', plate: 'plain', emblem: '', title: 'rank', xpbar: 'ascent', celebrate: 'rays',
 }

@@ -25,7 +25,7 @@ export function CampaignsScreen() {
   const active = rows.filter((r) => !r.p.done), done = rows.filter((r) => r.p.done)
   const running = new Set(active.map((r) => r.c.template))
   return (
-    <Screen title="Quests" right={<Button className="-mr-1 !h-10 !px-3" onClick={() => setCustom(true)}><Plus size={18} /> Campaign</Button>}>
+    <Screen title="Missions" right={<Button className="-mr-1 !h-10 !px-3" onClick={() => setCustom(true)}><Plus size={18} /> Campaign</Button>}>
       <QuestHub />
       {active.length > 0 && (
         <section aria-label="Active campaigns" className="mb-8 mt-4">

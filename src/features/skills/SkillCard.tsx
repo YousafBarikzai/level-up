@@ -19,7 +19,7 @@ export function SkillCard({ skill, xp, questCount, compact }: { skill: Skill; xp
       <div className="min-w-0">
         <p className="line-clamp-2 font-semibold leading-tight">{skill.name}</p>
         {!compact && questCount !== undefined && (
-          <p className="mt-0.5 text-[0.75rem] text-ink3">{questCount} {questCount === 1 ? 'quest' : 'quests'}</p>
+          <p className="mt-0.5 text-[0.75rem] text-ink3">{questCount} {questCount === 1 ? 'mission' : 'missions'}</p>
         )}
       </div>
       <AscentBar value={info.progress} size="sm" color={skill.color} label={`${skill.name} XP progress`} />

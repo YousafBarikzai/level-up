@@ -17,5 +17,5 @@ export function WeekReport({ today, onClose }: { today: string; onClose: () => v
   const name = s.profile?.name ?? 'Player'
   const svg = weekCardSvg({ look, name, range: `${f(days[0])} to ${f(days[6])}`, xp: wk.xp, quests: wk.count, days: wk.days, delta: wk.xp - prev.xp, over: today === days[6], top: top ? s.skills[top]?.name : undefined,
     perDay: days.map((d) => map.get(d)?.xp ?? 0), labels: days.map((d) => parseLocalDate(d).toLocaleDateString('en-GB', { weekday: 'short' })), sample: s.mode === 'showcase' })
-  return <ShareSheet svg={svg} title="Weekly report" file="level-up-week.png" onClose={onClose} alt={`Weekly report: ${wk.xp} XP from ${wk.count} quests`} text={`${name}'s week on Level Up: ${wk.xp} XP from ${wk.count} quests.`} />
+  return <ShareSheet svg={svg} title="Weekly report" file="level-up-week.png" onClose={onClose} alt={`Weekly report: ${wk.xp} XP from ${wk.count} missions`} text={`${name}'s week on Level Up: ${wk.xp} XP from ${wk.count} missions.`} />
 }

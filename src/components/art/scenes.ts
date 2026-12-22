@@ -2,7 +2,7 @@
  * Painted region backdrops as layered SVG strings (400 x 300, cropped with "slice").
  * Each layer is its own <g class="sc-N"> so it can drift for parallax. Original artwork, drawn in code.
  */
-export type SceneKey = 'midnight' | 'nebula' | 'camp' | 'woods' | 'scholars' | 'ridge' | 'harbour' | 'city' | 'still' | 'summit' | 'dawn'
+export type SceneKey = 'midnight' | 'nebula' | 'camp' | 'woods' | 'scholars' | 'ridge' | 'harbour' | 'city' | 'still' | 'summit' | 'dawn' | 'bloom' | 'relay' | 'veil' | 'cradle'
 
 interface Pal { sky: [string, string, string]; far: string; mid: string; near: string; ground: string; light: string }
 const P: Record<Exclude<SceneKey, 'dawn'>, Pal> = {
@@ -15,6 +15,10 @@ const P: Record<Exclude<SceneKey, 'dawn'>, Pal> = {
   harbour: { sky: ['#08202E', '#0F5062', '#4FB3A6'], far: '#1F6D77', mid: '#11505C', near: '#0B3641', ground: '#062029', light: '#C6FFF0' },
   city: { sky: ['#170F33', '#46226A', '#B4579A'], far: '#5C347E', mid: '#3A2260', near: '#261746', ground: '#160D2C', light: '#FFC3EC' },
   still: { sky: ['#0A1838', '#1F4A80', '#86B9E0'], far: '#3E6FA3', mid: '#24517F', near: '#16375C', ground: '#0B1F38', light: '#EAF6FF' },
+  bloom: { sky: ['#1C0B33', '#6B2466', '#F08AA8'], far: '#8E3B78', mid: '#5E2459', near: '#3E1743', ground: '#240D2C', light: '#FFD0DE' },
+  relay: { sky: ['#050A1C', '#0C1E44', '#1C4474'], far: '#16305C', mid: '#0F2347', near: '#0A1834', ground: '#060F22', light: '#7DF0FF' },
+  veil: { sky: ['#06030F', '#24124F', '#5B34A8'], far: '#341E6C', mid: '#20124A', near: '#150B34', ground: '#0B0620', light: '#CDB4FF' },
+  cradle: { sky: ['#04141C', '#0C4A4E', '#6FE0C2'], far: '#1B6E6A', mid: '#0F4C50', near: '#0A3438', ground: '#052024', light: '#E6FFF6' },
   summit: { sky: ['#2A1F55', '#B25C6A', '#FFD08A'], far: '#8C5A7C', mid: '#5A3D68', near: '#3A2A54', ground: '#211A3A', light: '#FFF1C4' },
 }
 
@@ -67,6 +71,19 @@ const PROPS: Record<Exclude<SceneKey, 'dawn'>, (p: Pal) => { sky?: string; far?:
       mid: b(60, 48, 128, p.mid) + b(172, 38, 96, p.mid) + b(270, 48, 158, p.mid) + b(360, 50, 84, p.mid) + `<path d="M294 94 V66 M294 66 l-7 12 h14 Z" stroke="${p.mid}" stroke-width="3" fill="${p.mid}"/><circle cx="294" cy="120" r="14" fill="#FFF3D8"/><path d="M294 120 V111 M294 120 L300 124" stroke="${p.near}" stroke-width="2.5" stroke-linecap="round"/>`, near: [[34, 1], [206, 2], [372, 3]].map(([x, i]) => `<path d="M${x} 262 V214" stroke="${p.ground}" stroke-width="4"/>${lantern(x, 208, '#FFD98A', i)}`).join('') } },
   still: (p) => ({ sky: orb(200, 104, 24, '#FFFDF2', 2.6), mid: `<rect x="-40" y="204" width="480" height="100" fill="${p.mid}"/><ellipse cx="200" cy="222" rx="26" ry="5" fill="#fff" opacity=".45"/><ellipse cx="200" cy="236" rx="42" ry="4" fill="#fff" opacity=".22"/><ellipse cx="200" cy="250" rx="62" ry="4" fill="#fff" opacity=".12"/>`,
     near: `${[[70, 258, 1], [330, 252, 0.85], [292, 268, 0.6]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><ellipse rx="34" ry="7" fill="${p.near}"/><path d="M0 -3 Q-15 -12 -10 -24 Q-3 -20 0 -3 Q3 -20 10 -24 Q15 -12 0 -3 Q0 -18 0 -28 Q7 -17 0 -3 Q-7 -17 0 -28 Z" fill="#FFC7DE"/></g>`).join('')}<path d="M18 300 Q24 220 12 176 M30 300 Q34 236 38 190 M380 300 Q376 230 390 182" stroke="${p.near}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M12 176 q-3 -15 2 -24 q5 10 -2 24 M38 190 q-2 -14 4 -22 q4 11 -4 22 M390 182 q-4 -14 1 -23 q5 10 -1 23" fill="${p.near}"/>` }),
+  bloom: (p) => ({ sky: orb(300, 74, 22, '#FFF0F6', 2.8),
+    far: [[60, 210, 1], [140, 220, 0.7], [250, 214, 0.9], [350, 212, 1.1]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 40 Q-4 0 0 -30" stroke="${p.mid}" stroke-width="5" fill="none"/>${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-50" rx="12" ry="21" fill="#FF9CC2" opacity=".85" transform="rotate(${a} 0 -30)"/>`).join('')}<circle cy="-30" r="8" fill="#FFE28A"/></g>`).join(''),
+    near: `${[[40, 250], [110, 262], [190, 252], [280, 262], [340, 250]].map(([x, y], i) => `<circle class="sc-fly" style="animation-delay:${-i * 1.3}s" cx="${x}" cy="${y! - 30}" r="${3 + (i % 3)}" fill="${p.light}" opacity=".8"/>`).join('')}` }),
+  relay: (p) => ({ sky: `<circle cx="96" cy="66" r="34" fill="#5B6CE8"/><circle cx="106" cy="72" r="34" fill="${p.sky[0]}" opacity=".5"/>`,
+    far: `<g transform="translate(300 206)"><path d="M0 0 V-96" stroke="${p.mid}" stroke-width="9"/><path d="M-50 -124 Q0 -66 50 -124 Z" fill="#DCE5FA"/><path d="M0 -98 L0 -138" stroke="#A7B4D0" stroke-width="4"/><circle class="sh-blink" cy="-140" r="5" fill="#FF6B7A"/></g>`,
+    mid: [[30, 60], [92, 84], [176, 56], [230, 40], [356, 74]].map(([x, h]) => `<rect x="${x}" y="${246 - h!}" width="46" height="${h}" rx="5" fill="${p.mid}"/>${[0, 1, 2].map((i) => `<rect class="${i === 1 ? 'sh-blink' : ''}" x="${x! + 8 + i * 11}" y="${256 - h!}" width="7" height="5" rx="1.5" fill="${i === 1 ? '#7DF0FF' : '#3E72B8'}"/>`).join('')}`).join(''),
+    near: `<path d="M-40 262 H440" stroke="#5AA6FF" stroke-width="2" opacity=".5"/><path d="M60 262 L30 300 M150 262 L140 300 M250 262 L260 300 M340 262 L370 300" stroke="#5AA6FF" stroke-width="1.5" opacity=".35"/>` }),
+  veil: (p) => ({ sky: `<g transform="translate(200 96) scale(1.5 .8)" fill="none" stroke-linecap="round">${[[86, '#B388FF', 5], [66, '#8CF7D6', 4], [46, '#FF9CC2', 3], [28, '#fff', 2.5]].map(([r, c, w], i) => `<circle r="${r}" stroke="${c}" stroke-width="${w}" stroke-dasharray="${120 - i * 22} ${50 + i * 12}" opacity="${0.45 + i * 0.12}" class="sc-gear${i % 2 ? '2' : ''}"/>`).join('')}<circle r="15" fill="#05030F"/></g>`,
+    mid: [[56, 70, 13], [120, 44, 8], [286, 62, 11], [350, 92, 15]].map(([x, h, w]) => `<path d="M${x! - w!} 250 L${x! - w! * 0.4} ${250 - h!} L${x! + w! * 0.5} ${244 - h!} L${x! + w!} 250 Z" fill="${p.light}" opacity=".5"/><path d="M${x! + w! * 0.5} ${244 - h!} L${x! + w!} 250 H${x} Z" fill="${p.near}" opacity=".7"/>`).join(''),
+    near: '' }),
+  cradle: (p) => ({ sky: `<g transform="translate(200 128)"><g class="sc-gear">${Array.from({ length: 12 }, (_, i) => `<path d="M0 -22 C-16 -70 -8 -120 0 -150 C8 -120 16 -70 0 -22 Z" fill="${i % 2 ? '#B8FFE8' : '#A996FF'}" opacity=".3" transform="rotate(${i * 30})"/>`).join('')}</g></g>${orb(200, 128, 34, '#F7FFFC', 2.2)}`,
+    mid: `<rect x="-40" y="214" width="480" height="90" fill="${p.mid}"/><ellipse cx="200" cy="228" rx="64" ry="6" fill="#fff" opacity=".4"/><ellipse cx="200" cy="244" rx="104" ry="6" fill="#fff" opacity=".2"/>`,
+    near: [[60, 268, 1], [130, 280, 0.7], [280, 276, 0.8], [344, 266, 1.1]].map(([x, y, k], i) => `<g class="sc-fly" style="animation-delay:${-i * 1.7}s"><g transform="translate(${x} ${y}) scale(${k})"><circle r="16" fill="#8CF7D6" opacity=".18"/><path d="M0 -12 C9 -12 11 -3 11 2 C11 9 6 12 0 12 C-6 12 -11 9 -11 2 C-11 -3 -9 -12 0 -12 Z" fill="#F7FFFC"/><rect x="-7" y="-3" width="14" height="7" rx="3.5" fill="#0A0D18"/></g></g>`).join('') }),
   summit: (p) => ({ sky: `<g opacity=".15"><g class="sc-rays">${Array.from({ length: 12 }, (_, i) => { const a = Math.PI + (i / 11) * Math.PI; return `<path d="M200 178 L${(200 + Math.cos(a) * 380).toFixed(0)} ${(178 + Math.sin(a) * 380).toFixed(0)} L${(200 + Math.cos(a + 0.12) * 380).toFixed(0)} ${(178 + Math.sin(a + 0.12) * 380).toFixed(0)} Z" fill="#FFF1C4"/>` }).join('')}</g></g>${orb(200, 172, 38, '#FFF3CC', 2)}`,
     mid: `<path d="M-40 226 Q30 206 90 222 T230 216 T440 224 V300 H-40 Z" fill="#fff" opacity=".16"/>`,
     near: `<path d="M120 300 L176 226 L200 214 L228 228 L290 300 Z" fill="${p.ground}"/><g transform="translate(200 216)"><path d="M-22 0 V-42 a22 22 0 0 1 44 0 V0 H13 V-40 a13 13 0 0 0 -26 0 V0 Z" fill="${p.near}" stroke="#FFE3A0" stroke-width="1.5"/><circle cx="0" cy="-30" r="4" fill="#FFF7DA" class="sc-lamp"/></g><path d="M-40 268 Q60 246 140 266 T440 256 V300 H-40 Z" fill="#fff" opacity=".12"/>` }),
@@ -77,10 +94,10 @@ export function sceneInner(keyIn: string, uid: string): string {
   const p = P[key]
   const x = PROPS[key](p)
   const seed = key.length * 97 + key.charCodeAt(0)
-  const soft = key === 'harbour' || key === 'still' || key === 'woods'
+  const soft = key === 'harbour' || key === 'still' || key === 'woods' || key === 'bloom' || key === 'cradle'
   return `<defs><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset=".55" stop-color="${p.sky[1]}"/><stop offset="1" stop-color="${p.sky[2]}"/></linearGradient></defs>
 <rect x="-40" y="0" width="480" height="300" fill="url(#${uid}s)"/>
-<g class="sc-1">${stars(key === 'nebula' ? 70 : key === 'summit' || key === 'ridge' ? 18 : 42, seed, 150)}${x.sky ?? ''}</g>
+<g class="sc-1">${stars(key === 'nebula' || key === 'veil' || key === 'relay' ? 70 : key === 'summit' || key === 'ridge' ? 18 : 42, seed, 150)}${x.sky ?? ''}</g>
 <g class="sc-2"><path d="${range(200, key === 'ridge' || key === 'summit' ? 90 : 56, 46, seed + 3, !soft)}" fill="${p.far}" opacity=".75"/>${x.far ?? ''}</g>
 <g class="sc-3"><path d="${range(232, key === 'ridge' ? 78 : 34, 58, seed + 9, !soft)}" fill="${p.mid}"/>${x.mid ?? ''}</g>
 <g class="sc-4"><path d="${range(260, 12, 80, seed + 21, false)}" fill="${p.near}"/>${x.near ?? ''}<path d="${range(282, 8, 96, seed + 31, false)}" fill="${p.ground}"/></g>`

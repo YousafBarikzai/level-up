@@ -23,7 +23,7 @@ export function SkillRow({ skill, xp, questCount }: { skill: Skill; xp: number; 
         <span className="block truncate text-[1.0625rem] font-bold leading-tight">{skill.name}</span>
         <span className="num mt-0.5 block text-[0.8125rem] font-semibold" style={{ color: skill.color }}>Level {info.level} <span className="font-medium text-ink3">{masteryFor(info.level).name}</span></span>
         <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${Math.max(3, info.progress * 100)}%`, background: skill.color }} /></span>
-        <span className="mt-1.5 block text-[0.75rem] text-ink3">{ready ? <span className="font-semibold text-gold">{ready === 1 ? 'A tree node is ready' : `${ready} tree nodes are ready`}</span> : `${questCount} ${questCount === 1 ? 'quest' : 'quests'}, ${got} of ${nodes.length} nodes`}</span>
+        <span className="mt-1.5 block text-[0.75rem] text-ink3">{ready ? <span className="font-semibold text-gold">{ready === 1 ? 'A tree node is ready' : `${ready} tree nodes are ready`}</span> : `${questCount} ${questCount === 1 ? 'mission' : 'missions'}, ${got} of ${nodes.length} nodes`}</span>
       </span>
       <svg viewBox="0 0 64 60" className="h-[60px] w-16 shrink-0" aria-hidden="true">
         {nodes.flatMap((n) => n.parents.map((p) => { const a = nodes.find((x) => x.id === p); if (!a) return null; const [x0, y0] = pos(a), [x1, y1] = pos(n); return <path key={p + n.id} d={`M${x0} ${y0} L${x1} ${y1}`} stroke={n.state === 'unlocked' ? skill.color : 'rgba(255,255,255,.16)'} strokeWidth="1.6" /> }))}
