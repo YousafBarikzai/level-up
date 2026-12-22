@@ -17,7 +17,7 @@ export interface ChallengeTransport {
   decodeResult(code: string): SharedResult | null
 }
 
-export interface SharedChallenge { id: string; title: string; skillName: string; target: number; days: number; creator: string }
+export interface SharedChallenge { id: string; title: string; skillName: string; target: number; days: number; creator: string; mode?: 'versus' | 'team' }
 export interface SharedResult extends SharedChallenge { name: string; completions: number; xp: number }
 
 const b64 = {
@@ -30,13 +30,13 @@ const clampInt = (v: unknown, min: number, max: number) => Math.min(max, Math.ma
 
 function toShared(o: any): SharedChallenge | null {
   if (!o || typeof o.i !== 'string' || !o.t) return null
-  return { id: clampStr(o.i, 40), title: clampStr(o.t, 60), skillName: clampStr(o.s, 32), target: clampInt(o.n, 1, 999), days: clampInt(o.d, 1, 365), creator: clampStr(o.c, 24) || 'A friend' }
+  return { id: clampStr(o.i, 40), title: clampStr(o.t, 60), skillName: clampStr(o.s, 32), target: clampInt(o.n, 1, 999), days: clampInt(o.d, 1, 365), creator: clampStr(o.c, 24) || 'A friend', ...(o.m === 't' ? { mode: 'team' as const } : {}) }
 }
 
 export const codeTransport: ChallengeTransport = {
   kind: 'code',
   verified: false,
-  encodeChallenge: (c) => 'LU1.' + b64.enc({ i: c.id, t: c.title, s: c.skillName, n: c.target, d: c.days, c: c.creator }),
+  encodeChallenge: (c) => 'LU1.' + b64.enc({ i: c.id, t: c.title, s: c.skillName, n: c.target, d: c.days, c: c.creator, ...(c.mode === 'team' ? { m: 't' } : {}) }),
   decodeChallenge(code) {
     try {
       const m = code.trim().match(/^LU1\.([A-Za-z0-9_-]+)$/)
@@ -44,7 +44,7 @@ export const codeTransport: ChallengeTransport = {
     } catch { return null }
   },
   encodeResult: (c, name, completions, xp) =>
-    'LU1R.' + b64.enc({ i: c.id, t: c.title, s: c.skillName, n: c.target, d: c.days, c: c.creator, nm: name, k: completions, x: xp }),
+    'LU1R.' + b64.enc({ i: c.id, t: c.title, s: c.skillName, n: c.target, d: c.days, c: c.creator, ...(c.mode === 'team' ? { m: 't' } : {}), nm: name, k: completions, x: xp }),
   decodeResult(code) {
     try {
       const m = code.trim().match(/^LU1R\.([A-Za-z0-9_-]+)$/)
@@ -100,3 +100,27 @@ export function standings(c: Challenge, me: { name: string; progress: ChallengeP
   ]
   return rows.sort((a, b) => b.completions - a.completions || b.xp - a.xp)
 }
+
+/** Team total = my own log + every result a teammate shared with me. Nothing is synchronised. */
+export function teamTotal(c: Challenge, myCompletions: number): number {
+  return myCompletions + c.results.reduce((s, r) => s + r.completions, 0)
+}
+
+/** Versus: my own target. Team: everyone's shared total against the target. */
+export function challengeStatus(c: Challenge, p: ChallengeProgress): 'active' | 'won' | 'ended' {
+  if (c.mode === 'team') return teamTotal(c, p.completions) >= c.target ? 'won' : p.daysLeft === 0 ? 'ended' : 'active'
+  return p.status
+}
+
+export const wonChallenges = (s: { challenges: Record<string, Challenge>; completions: Completion[] }): Challenge[] =>
+  Object.values(s.challenges).filter((c) => challengeStatus(c, challengeProgress(c, s.completions, toLocalDate())) === 'won')
+
+export interface ChallengeTemplate { title: string; cat: string; target: number; days: number; mode: 'versus' | 'team'; icon: string }
+export const CHALLENGE_TEMPLATES: ChallengeTemplate[] = [
+  { title: 'Seven-day revision sprint', cat: 'study', target: 7, days: 7, mode: 'versus', icon: 'GraduationCap' },
+  { title: 'A page of Quran every day', cat: 'quran', target: 14, days: 14, mode: 'versus', icon: 'BookMarked' },
+  { title: 'Train together: 30 sessions', cat: 'fitness', target: 30, days: 30, mode: 'team', icon: 'Dumbbell' },
+  { title: 'Ball at your feet', cat: 'football', target: 10, days: 14, mode: 'versus', icon: 'Goal' },
+  { title: 'Build week', cat: 'coding', target: 5, days: 7, mode: 'versus', icon: 'Code' },
+  { title: 'Book club: 20 reading nights', cat: 'reading', target: 20, days: 21, mode: 'team', icon: 'BookOpen' },
+]

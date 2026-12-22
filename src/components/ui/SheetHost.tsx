@@ -8,6 +8,6 @@ export function SheetHost() {
   const openSkill = useUiStore((s) => s.openSkill)
   if (!sheet) return null
   if (sheet.type === 'quest')
-    return <QuestFormSheet key={sheet.questId ?? 'new'} questId={sheet.questId} skillId={sheet.skillId} onClose={close} onSwitchToSkill={() => openSkill()} />
+    return <QuestFormSheet key={sheet.questId ?? sheet.templateId ?? 'new'} questId={sheet.questId} skillId={sheet.skillId} templateId={sheet.templateId} onClose={close} onSwitchToSkill={() => openSkill()} />
   return <SkillFormSheet key={sheet.skillId ?? 'new'} skillId={sheet.skillId} onClose={close} />
 }

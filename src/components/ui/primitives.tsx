@@ -139,8 +139,8 @@ export function EmptyState({ icon, title, body, action }: { icon: string; title:
 
 export function SectionHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between">
-      <h2 className="micro">{title}</h2>
+    <div className="mb-2 flex min-h-9 items-center justify-between">
+      <h2 className="text-[1.0625rem] font-bold">{title}</h2>
       {action}
     </div>
   )

@@ -1,30 +1,29 @@
 import { useMemo, useRef, useState } from 'react'
-import { Download, Upload, RotateCcw, Smartphone, Pencil, Share2, Palette, Sparkles, Presentation } from 'lucide-react'
+import { Download, Palette, Pencil, Presentation, RotateCcw, Share2, Smartphone, Upload } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Nova } from '../../components/fx/Nova'
-import { ShareStatsSheet } from './ShareStatsSheet'
-import { AppearanceSheet } from './AppearanceSheet'
-import { novaStage } from '../../domain/cosmetics'
-import { skillXpMap, totalXp } from '../../domain/progress'
-import { SKILL_MILESTONES } from '../../domain/skillpath'
-import { bossProgress } from '../../domain/bosses'
 import { Screen } from '../../components/ui/Screen'
-import { Avatar } from '../../components/ui/Avatar'
-import { LevelCrest } from '../../components/ui/Progress'
-import { Button, Field, SectionHeader, Segmented, StatTile, Switch, inputCls } from '../../components/ui/primitives'
+import { Scene } from '../../components/art/Scene'
+import { sceneGround } from '../../components/art/scenes'
+import { MyNova } from '../../components/fx/Nova'
+import { AscentBar, LevelCrest } from '../../components/ui/Progress'
+import { FramedAvatar, Nameplate, usePlayerLook } from '../../components/ui/PlayerParts'
+import { Button, Field, SectionHeader, Segmented, Switch, inputCls } from '../../components/ui/primitives'
 import { Sheet } from '../../components/ui/Sheet'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { Icon } from '../../components/ui/Icon'
-import { onColor } from '../../components/ui/color'
-import { ColorPicker } from '../../components/ui/Pickers'
 import { MilestoneBadge } from '../milestones/MilestoneBadge'
+import { ShareStatsSheet } from '../share/ShareStatsSheet'
+import { EditProfileSheet } from './EditProfile'
 import { useGameStore } from '../../store/useGameStore'
 import { useUiStore } from '../../store/useUiStore'
 import { useInstallPrompt } from '../../hooks/useInstallPrompt'
-import { isMilestoneLevel, levelFromXp, rankForLevel } from '../../domain/levels'
+import { skillXpMap, totalXp } from '../../domain/progress'
+import { SKILL_MILESTONES } from '../../domain/skillpath'
+import { defeatedBossIds } from '../../domain/bosses'
+import { chartedRegions } from '../../domain/map'
+import { isMilestoneLevel, levelFromXp } from '../../domain/levels'
 import { longestStreak } from '../../domain/streaks'
 import { MILESTONES, unlockedMilestones } from '../../domain/milestones'
-import { AVATAR_ICONS } from '../../domain/presets'
 import { toLocalDate } from '../../domain/dates'
 
 export function ProfileScreen() {
@@ -39,15 +38,14 @@ export function ProfileScreen() {
   const [importErr, setImportErr] = useState('')
   const [showHowTo, setShowHowTo] = useState(false)
   const [sharing, setSharing] = useState(false)
-  const [looks, setLooks] = useState(false)
+  const me = usePlayerLook()
 
   const xp = totalXp(state)
   const info = useMemo(() => levelFromXp(xp), [xp])
   const unlocked = unlockedMilestones(state)
   const sx = skillXpMap(completions)
   const fav = Object.values(skills).sort((a, b) => (sx[b.id] ?? 0) - (sx[a.id] ?? 0))[0]
-  const stage = novaStage(info.level)
-  const beaten = Object.values(state.bosses).filter((b) => bossProgress(b, state).defeated).length
+  const beaten = defeatedBossIds(state).length
   if (!profile) return null
   const s = profile.settings
 
@@ -69,51 +67,51 @@ export function ProfileScreen() {
 
   return (
     <Screen title="Profile" right={<button type="button" onClick={() => setEditing(true)} className="press flex h-11 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold text-violet-soft"><Pencil size={16} /> Edit</button>}>
-      <section className="card relative overflow-hidden p-4" aria-label="Player card">
-        <div className="flex items-center gap-4">
-          <Avatar icon={profile.avatarIcon} color={profile.avatarColor} size={64} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[1.25rem] font-bold leading-tight">{profile.name}</p>
-            <p className="micro mt-1 !text-gold">{rankForLevel(info.level)}</p>
-            <p className="num mt-1 text-[0.8125rem] text-ink2">{xp.toLocaleString()} XP total</p>
+      <section aria-label="Player card" className="relative h-[268px] overflow-hidden rounded-[20px]" style={{ background: sceneGround(me.bg) }}>
+        <div className="absolute inset-0"><Scene name={me.bg} drift={false} /></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+        <div className="absolute right-3 top-9"><MyNova size={124} mood="proud" /></div>
+        <div className="absolute inset-x-4 bottom-4">
+          <FramedAvatar icon={me.icon} color={me.color} frame={me.frame} emblem={me.emblem} size={96} />
+          <div className="mt-3 flex items-end justify-between gap-3">
+            <div className="min-w-0"><Nameplate plate={me.plate} className="text-[1.375rem] font-bold leading-tight">{me.name}</Nameplate><p className="num mt-1 text-[0.9375rem] font-semibold text-gold">{me.titleOf(info.level)}</p></div>
+            <LevelCrest level={info.level} size={60} gold={isMilestoneLevel(info.level)} />
           </div>
-          <LevelCrest level={info.level} size={64} gold={isMilestoneLevel(info.level)} />
-        </div>
-        <div className="mt-3 flex items-center gap-3 rounded-[14px] bg-s2 p-2.5">
-          <Nova size={52} stage={stage.stage} skin={state.cosmetics.nova} mood="proud" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[0.8125rem] text-ink3">Companion</p>
-            <p className="font-semibold leading-tight">Nova · {stage.name}</p>
-          </div>
-          <Button variant="secondary" className="!h-10" onClick={() => setLooks(true)}><Palette size={16} /> Look</Button>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2.5">
-          <Button onClick={() => setSharing(true)}><Share2 size={17} /> Share stats</Button>
-          <Link to="/plus" className="press inline-flex h-11 items-center justify-center gap-2 rounded-[14px] border border-gold/40 bg-gold/10 text-[0.9375rem] font-semibold text-gold"><Sparkles size={17} /> Plus preview</Link>
+          <div className="mt-3"><AscentBar value={info.progress} size="lg" skin={me.xpbar} label={`Level ${info.level} progress`} /></div>
         </div>
       </section>
-
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <StatTile icon={<Icon name="Star" />} tint="var(--color-gold)" value={fav && (sx[fav.id] ?? 0) > 0 ? fav.name : '—'} label="favourite skill" />
-        <StatTile icon={<Icon name="Flame" />} tint="var(--color-gold)" value={longestStreak(completions)} label="longest streak" />
-        <StatTile icon={<Icon name="CheckCheck" />} value={completions.length} label="quests completed" />
-        <StatTile icon={<Icon name="Sword" />} tint="#FF8E99" value={beaten} label="bosses defeated" />
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <Link to="/studio" className="press inline-flex h-11 items-center justify-center gap-2 rounded-[14px] bg-violet font-semibold text-white"><Palette size={17} /> Customise</Link>
+        <Button variant="secondary" onClick={() => setSharing(true)}><Share2 size={17} /> Share stats</Button>
       </div>
+      <nav aria-label="Your things" className="mt-5 grid grid-cols-4">
+        {([['/nova', 'Shirt', 'Wardrobe', 0], ['/inventory', 'Backpack', 'Items', state.fresh.length], ['/shop', 'Store', 'Shop', 0], ['/plus', 'Crown', 'Plus preview', 0]] as const).map(([to, icon, label, n]) => (
+          <Link key={to} to={to} className="press relative flex min-h-16 flex-col items-center justify-center gap-1.5 text-center text-[0.75rem] font-semibold text-ink2">
+            <Icon name={icon} size={24} strokeWidth={1.7} className={to === '/plus' ? 'text-gold' : 'text-violet-soft'} />{label}
+            {n > 0 && <span role="img" aria-label={`${n} new`} className="num absolute right-3 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[0.6875rem] font-bold text-bg">{n}</span>}
+          </Link>
+        ))}
+      </nav>
+      <dl className="rows mt-4">
+        {([['Total XP', xp.toLocaleString('en-GB')], ['Favourite skill', fav && (sx[fav.id] ?? 0) > 0 ? fav.name : 'Not yet'], ['Longest streak', `${longestStreak(completions, state.restDays)} days`], ['Quests completed', completions.length.toLocaleString('en-GB')], ['Bosses defeated', beaten], ['Regions charted', chartedRegions(state).length]] as const).map(([l, v]) => (
+          <div key={l} className="flex items-baseline justify-between gap-4 py-3"><dt className="text-ink2">{l}</dt><dd className="min-w-0 truncate font-bold">{v}</dd></div>
+        ))}
+      </dl>
 
       {state.seenBadges.length > 0 && (
         <section className="mt-7" aria-label="Skill badges">
-          <SectionHeader title={`Skill badges · ${state.seenBadges.length}`} />
-          <ul className="hscroll scroll-px-4 -mx-4 flex gap-2.5 px-4 pb-1">
+          <SectionHeader title="Skill badges" />
+          <ul tabIndex={0} aria-label="Skill badges earned" className="hscroll scroll-px-4 -mx-4 flex gap-2.5 px-4 pb-1">
             {state.seenBadges.map((id) => {
               const [, sid, lv] = id.split(':')
               const sk = skills[sid]
               const m = SKILL_MILESTONES.find((x) => x.level === Number(lv))
               if (!sk || !m) return null
               return (
-                <li key={id} className="card flex w-[132px] shrink-0 snap-start flex-col items-center gap-1.5 p-3 text-center">
+                <li key={id} className="flex w-[104px] shrink-0 snap-start flex-col items-center gap-1.5 text-center">
                   <span className="flex h-11 w-11 items-center justify-center rounded-[12px]" style={{ background: `${sk.color}22`, color: sk.color, border: `1.5px solid ${sk.color}` }}><Icon name={sk.icon} size={22} /></span>
                   <span className="w-full truncate text-[0.8125rem] font-semibold">{sk.name}</span>
-                  <span className="micro !text-gold">{m.title}</span>
+                  <span className="text-[0.75rem] font-semibold text-gold">{m.title}</span>
                 </li>
               )
             })}
@@ -122,7 +120,7 @@ export function ProfileScreen() {
       )}
 
       <section className="mt-7" aria-label="Milestones">
-        <SectionHeader title={`Milestones · ${unlocked.length}/${MILESTONES.length}`} />
+        <SectionHeader title={`Milestones, ${unlocked.length} of ${MILESTONES.length}`} />
         <div className="grid grid-cols-3 gap-3">
           {MILESTONES.map((m) => <MilestoneBadge key={m.id} def={m} unlocked={unlocked.includes(m.id)} state={state} />)}
         </div>
@@ -130,7 +128,7 @@ export function ProfileScreen() {
 
       <section className="mt-7" aria-label="Settings">
         <SectionHeader title="Settings" />
-        <div className="card divide-y divide-line">
+        <div className="rows">
           <Row label="Week starts on">
             <div className="w-40"><Segmented label="Week starts on" value={String(s.weekStartsOn) as '0' | '1'} onChange={(v) => state.updateSettings({ weekStartsOn: Number(v) as 0 | 1 })} options={[{ value: '1', label: 'Mon' }, { value: '0', label: 'Sun' }]} /></div>
           </Row>
@@ -156,12 +154,11 @@ export function ProfileScreen() {
           {importErr && <p role="alert" className="text-[0.8125rem] text-danger">{importErr}</p>}
           <Button variant="danger" full onClick={() => { setResetText(''); setResetOpen(true) }}><RotateCcw size={18} /> Reset all data</Button>
         </div>
-        <p className="mt-4 text-center text-[0.75rem] text-ink3">Level Up v2.0 · Your data is stored on this device only</p>
+        <p className="mt-4 text-center text-[0.75rem] text-ink3">Level Up 3.0 Odyssey · Your data is stored on this device only</p>
       </section>
 
       <EditProfileSheet open={editing} onClose={() => setEditing(false)} />
-      <ShareStatsSheet open={sharing} onClose={() => setSharing(false)} />
-      <AppearanceSheet open={looks} onClose={() => setLooks(false)} />
+      {sharing && <ShareStatsSheet onClose={() => setSharing(false)} />}
 
       <ConfirmDialog
         open={resetOpen} title="Reset everything?" confirmLabel="Erase all data"
@@ -187,46 +184,9 @@ export function ProfileScreen() {
 
 function Row({ label, sub, children }: { label: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
+    <div className="flex min-h-14 items-center justify-between gap-3 py-2.5">
       <div className="min-w-0"><p className="font-medium">{label}</p>{sub && <p className="text-[0.75rem] text-ink3">{sub}</p>}</div>
       {children}
-    </div>
-  )
-}
-
-function EditProfileSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const profile = useGameStore((s) => s.profile)!
-  const update = useGameStore((s) => s.updateProfile)
-  const [name, setName] = useState(profile.name)
-  const [icon, setIcon] = useState(profile.avatarIcon)
-  const [color, setColor] = useState(profile.avatarColor)
-  const [err, setErr] = useState('')
-  const save = () => { if (!name.trim()) { setErr('Name cannot be empty'); return } update({ name, avatarIcon: icon, avatarColor: color }); onClose() }
-  return (
-    <Sheet open={open} onClose={onClose} title="Edit profile" footer={<Button size="lg" full onClick={save}>Save</Button>}>
-      <div className="space-y-5 pb-2">
-        <div className="flex justify-center"><Avatar icon={icon} color={color} size={72} /></div>
-        <Field label="Player name" error={err}>{(id) => <input id={id} className={inputCls} value={name} maxLength={24} onChange={(e) => { setName(e.target.value); setErr('') }} />}</Field>
-        <AvatarPicker icon={icon} color={color} onIcon={setIcon} />
-        <div className="space-y-2"><p className="text-[0.8125rem] font-medium text-ink2">Ring colour</p><ColorPicker value={color} onChange={setColor} /></div>
-      </div>
-    </Sheet>
-  )
-}
-
-export function AvatarPicker({ icon, color, onIcon }: { icon: string; color: string; onIcon: (v: string) => void }) {
-  return (
-    <div className="space-y-2">
-      <p className="text-[0.8125rem] font-medium text-ink2">Avatar</p>
-      <div role="radiogroup" aria-label="Avatar" className="grid grid-cols-4 gap-2.5">
-        {AVATAR_ICONS.map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={icon === n} aria-label={n} onClick={() => onIcon(n)}
-            className={`press flex h-14 items-center justify-center rounded-[14px] ${icon === n ? '' : 'bg-s2 text-ink2'}`}
-            style={icon === n ? { background: color, color: onColor(color) } : undefined}>
-            <Icon name={n} size={24} />
-          </button>
-        ))}
-      </div>
     </div>
   )
 }

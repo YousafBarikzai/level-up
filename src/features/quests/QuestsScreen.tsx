@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Compass, Plus, Search } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Screen } from '../../components/ui/Screen'
 import { Button, Chip, EmptyState } from '../../components/ui/primitives'
 import { QuestCard } from './QuestCard'
@@ -48,13 +49,16 @@ export function QuestsScreen() {
   return (
     <Screen title="Quests">
       <QuestHub />
+      <Link to="/discover" className="press mb-3 flex h-12 items-center gap-3 rounded-[14px] border border-line-strong px-3.5 text-ink2">
+        <Compass size={20} className="text-violet-soft" aria-hidden="true" /><span className="flex-1 truncate">Find a quest in the library</span><Search size={18} className="text-ink3" aria-hidden="true" />
+      </Link>
       <div role="tablist" aria-label="Quest filter" className="hscroll scroll-px-4 sticky top-0 z-10 -mx-4 flex gap-2 bg-bg/95 px-4 pb-3 pt-1">
         {FILTERS.map((f) => (
           <Chip key={f.v} active={filter === f.v} onClick={() => setFilter(f.v)} role="tab" aria-selected={filter === f.v}>{f.label}</Chip>
         ))}
       </div>
       {list.length === 0 ? (
-        <div className="card mt-2">
+        <div className="mt-2">
           <EmptyState icon="Swords" title={EMPTY[filter].title} body={EMPTY[filter].body}
             action={filter !== 'done' ? <Button onClick={() => openQuest()}><Plus size={18} /> New quest</Button> : undefined} />
         </div>
@@ -71,8 +75,8 @@ export function QuestsScreen() {
 function Group({ label, views }: { label: string; views: QuestView[] }) {
   return (
     <section>
-      <h2 className="micro mb-2.5">{label}</h2>
-      <div className="space-y-2.5">{views.map((v) => <QuestCard key={v.quest.id} view={v} />)}</div>
+      <h2 className="mb-1 text-[1.0625rem] font-bold">{label}</h2>
+      <div className="rows">{views.map((v) => <QuestCard key={v.quest.id} view={v} />)}</div>
     </section>
   )
 }

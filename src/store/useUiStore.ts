@@ -1,18 +1,22 @@
 import { create } from 'zustand'
-import type { Boss } from '../domain/types'
+import type { Boss, Campaign } from '../domain/types'
 import type { LevelUp } from './useGameStore'
 import { NOVA_LINES } from '../domain/cosmetics'
+
+/** number of stops in the guided showcase; the closing card shows once the step reaches it */
+export const TOUR_END = 7
 
 export interface Toast {
   id: number
   kind: 'xp' | 'info' | 'milestone' | 'error'
   title: string
   subtitle?: string
+  coins?: number
   undoCompletionId?: string
 }
 
 export type SheetState =
-  | { type: 'quest'; questId?: string; skillId?: string }
+  | { type: 'quest'; questId?: string; skillId?: string; templateId?: string }
   | { type: 'skill'; skillId?: string }
   | null
 
@@ -24,14 +28,19 @@ export type Celebration =
   | { type: 'boss'; boss: Boss }
   | { type: 'skill'; skillId: string; from: number; to: number }
   | { type: 'unlock'; title: string; subtitle: string; icon: string; color?: string }
+  | { type: 'intro'; boss: Boss }
+  | { type: 'item'; ids: string[] }
+  | { type: 'evolve'; from: number; to: number }
+  | { type: 'campaign'; campaign: Campaign }
+  | { type: 'region'; region: string }
 
-const ORDER: Record<Celebration['type'], number> = { level: 0, boss: 1, skill: 2, unlock: 3 }
+const ORDER: Record<Celebration['type'], number> = { intro: 0, level: 1, evolve: 2, boss: 3, campaign: 4, region: 5, skill: 6, item: 7, unlock: 8 }
 
-export type NovaMood = 'idle' | 'happy' | 'celebrate' | 'proud' | 'sleepy'
+export type NovaMood = 'idle' | 'happy' | 'celebrate' | 'proud' | 'sleepy' | 'surprised' | 'love' | 'wink' | 'dizzy' | 'focused'
 
 interface UiState {
   sheet: SheetState
-  openQuest(opts?: { questId?: string; skillId?: string }): void
+  openQuest(opts?: { questId?: string; skillId?: string; templateId?: string }): void
   openSkill(skillId?: string): void
   closeSheet(): void
   fx: FxEvent[]
@@ -50,6 +59,9 @@ interface UiState {
   nova: { mood: NovaMood; line: string; key: number }
   novaReact(mood: NovaMood, line: string, ms?: number): void
   novaSpeak(): void
+  /** current step of the guided showcase, or null when it is not running */
+  tour: number | null
+  setTour(step: number | null): void
   announce: string
   say(msg: string): void
 }
@@ -77,6 +89,8 @@ export const useUiStore = create<UiState>((set, get) => ({
     setTimeout(() => get().removeFlight(id), 1600)
   },
   removeFlight(id) { set({ flights: get().flights.filter((f) => f.id !== id) }) },
+  tour: null,
+  setTour(tour) { set({ tour }) },
   toasts: [],
   celebrations: [],
   announce: '',

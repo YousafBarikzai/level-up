@@ -121,9 +121,9 @@ describe('migration from V1 saves', () => {
     expect(m.seenMilestones).toEqual(['first-quest'])
     expect(m.bosses).toEqual({})
     expect(m.challenges).toEqual({})
-    expect(m.cosmetics).toEqual({ theme: 'aurora', nova: 'aurora' })
+    expect(m.cosmetics).toMatchObject({ theme: 'aurora', nova: 'aurora' })
     expect(m.plusDemo).toBe(false)
-    expect(m.schemaVersion).toBe(2)
+    expect(m.schemaVersion).toBe(3)
   })
 })
 

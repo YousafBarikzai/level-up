@@ -26,5 +26,5 @@ export function weekStart(date: string, weekStartsOn: 0 | 1): string {
 export function formatDayLabel(date: string, today: string): string {
   if (date === today) return 'Today'
   if (date === addDays(today, -1)) return 'Yesterday'
-  return parseLocalDate(date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  return parseLocalDate(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 }

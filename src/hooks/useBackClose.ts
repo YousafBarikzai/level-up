@@ -29,7 +29,10 @@ function unregister(id: number) {
   const i = stack.findIndex((e) => e.id === id)
   if (i >= 0) stack.splice(i, 1)
   setTimeout(() => {
-    if (!stack.length && pushed) { pushed = false; history.back() }
+    if (stack.length || !pushed) return
+    pushed = false
+    // if closing the overlay also moved to another screen, that screen is the newest entry: leave it alone
+    if ((history.state as { overlay?: boolean } | null)?.overlay) history.back()
   }, 0)
 }
 

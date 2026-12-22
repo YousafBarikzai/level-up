@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, Plus } from 'lucide-react'
 import { Avatar } from '../../components/ui/Avatar'
-import { LevelCrest } from '../../components/ui/Progress'
+import { Nova } from '../../components/fx/Nova'
 import { Button, Field, Segmented, SkillTile, inputCls } from '../../components/ui/primitives'
 import { ColorPicker, IconPicker } from '../../components/ui/Pickers'
-import { AvatarPicker } from '../profile/ProfileScreen'
+import { AvatarPicker } from '../profile/EditProfile'
 import { useGameStore } from '../../store/useGameStore'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { SKILL_COLORS, SKILL_PRESETS } from '../../domain/presets'
@@ -105,7 +105,7 @@ export function OnboardingScreen() {
           <motion.div key={step} {...slide} className="pb-6">
             {step === 0 && (
               <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-6 text-center">
-                <LevelCrest level={1} size={120} />
+                <Nova size={190} stage={1} mood="happy" />
                 <div>
                   <h1 className="text-[1.75rem] font-bold leading-tight">Turn real life<br />into progress</h1>
                   <p className="mx-auto mt-3 max-w-[30ch] text-ink2">Complete real-world quests, earn XP, level up your skills and build streaks.</p>

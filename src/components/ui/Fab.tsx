@@ -6,7 +6,9 @@ export function Fab() {
   const { pathname } = useLocation()
   const openQuest = useUiStore((s) => s.openQuest)
   const openSkill = useUiStore((s) => s.openSkill)
-  if (pathname.startsWith('/profile')) return null
+  const touring = useUiStore((s) => s.tour !== null)
+  // only where adding something is the natural next step; other screens carry their own action
+  if (touring || !(pathname === '/' || pathname === '/quests' || pathname.startsWith('/skills'))) return null
   const skillMatch = pathname.match(/^\/skills\/(.+)$/)
   const onSkillsList = pathname === '/skills'
   const label = onSkillsList ? 'New skill' : 'New quest'

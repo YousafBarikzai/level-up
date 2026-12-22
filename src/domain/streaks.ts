@@ -7,27 +7,33 @@ export function activeDates(completions: Completion[]): Set<string> {
 }
 
 /**
- * Current streak: consecutive active days ending today. If today has no
- * completion yet, the streak is still alive if yesterday was active (pending).
+ * Current streak: active days in a row ending today. If today has no completion yet, the streak is
+ * still alive if yesterday was active (pending). Rest days are skipped over: they never break the
+ * streak and never add to it.
  */
-export function currentStreak(completions: Completion[], today: string): number {
+export function currentStreak(completions: Completion[], today: string, rest: readonly string[] = []): number {
   const days = activeDates(completions)
+  const resting = new Set(rest)
   let cursor = days.has(today) ? today : addDays(today, -1)
   let n = 0
-  while (days.has(cursor)) {
-    n++
+  for (;;) {
+    if (days.has(cursor)) n++
+    else if (!resting.has(cursor)) break
     cursor = addDays(cursor, -1)
   }
   return n
 }
 
-export function longestStreak(completions: Completion[]): number {
+export function longestStreak(completions: Completion[], rest: readonly string[] = []): number {
   const days = [...activeDates(completions)].sort()
+  const resting = new Set(rest)
   let best = 0
   let run = 0
   let prev: string | null = null
   for (const d of days) {
-    run = prev && addDays(prev, 1) === d ? run + 1 : 1
+    let next = prev && addDays(prev, 1)
+    while (next && next < d && resting.has(next)) next = addDays(next, 1)
+    run = next === d ? run + 1 : 1
     best = Math.max(best, run)
     prev = d
   }
@@ -35,8 +41,23 @@ export function longestStreak(completions: Completion[]): number {
 }
 
 /** Streak length that *would* apply for a completion made today (includes today). */
-export function streakIfCompletedToday(completions: Completion[], today: string): number {
-  const days = activeDates(completions)
-  if (days.has(today)) return currentStreak(completions, today)
-  return currentStreak(completions, today) + 1
+export function streakIfCompletedToday(completions: Completion[], today: string, rest: readonly string[] = []): number {
+  const n = currentStreak(completions, today, rest)
+  return activeDates(completions).has(today) ? n : n + 1
+}
+
+/** Longest break that is treated as rest automatically. Nobody loses a streak over a week off. */
+export const AUTO_REST_DAYS = 7
+
+/** Missed days since the last active day that should be recorded as rest (never a punishment). */
+export function autoRestDays(completions: Completion[], today: string, rest: readonly string[] = []): string[] {
+  const past = [...activeDates(completions)].filter((d) => d < today).sort()
+  const last = past[past.length - 1]
+  if (!last) return []
+  const gap: string[] = []
+  for (let d = addDays(last, 1); d < today; d = addDays(d, 1)) {
+    gap.push(d)
+    if (gap.length > AUTO_REST_DAYS) return []
+  }
+  return gap.filter((d) => !rest.includes(d))
 }

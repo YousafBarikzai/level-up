@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Compass } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { categoryByKey, skillForCategory, templateById } from '../../domain/library'
 import { Sheet } from '../../components/ui/Sheet'
 import { Button, Chip, Field, Segmented, inputCls } from '../../components/ui/primitives'
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
@@ -10,22 +13,30 @@ import type { Difficulty, Recurrence, Tier } from '../../domain/types'
 
 const DIFF_LABEL: Record<Difficulty, string> = { trivial: 'Trivial', easy: 'Easy', medium: 'Medium', hard: 'Hard', epic: 'Epic' }
 
-export function QuestFormSheet({ questId, skillId, onClose, onSwitchToSkill }: {
-  questId?: string; skillId?: string; onClose: () => void; onSwitchToSkill: () => void
+export function QuestFormSheet({ questId, skillId, templateId, onClose, onSwitchToSkill }: {
+  questId?: string; skillId?: string; templateId?: string; onClose: () => void; onSwitchToSkill: () => void
 }) {
   const quest = useGameStore((s) => (questId ? s.quests[questId] : undefined))
   const skillsMap = useGameStore((s) => s.skills)
   const skills = Object.values(skillsMap).filter((s) => !s.archived || quest?.skillIds.includes(s.id)).sort((a, b) => a.order - b.order)
   const toast = useUiStore((s) => s.pushToast)
 
-  const [title, setTitle] = useState(quest?.title ?? '')
-  const [skillIds, setSkillIds] = useState<string[]>(quest?.skillIds.filter((id) => skillsMap[id]) ?? (skillId ? [skillId] : []))
-  const [difficulty, setDifficulty] = useState<Difficulty>(quest?.difficulty ?? 'easy')
-  const [customXp, setCustomXp] = useState(quest?.customXp ? String(quest.customXp) : '')
-  const [recurrence, setRecurrence] = useState<Recurrence>(quest?.recurrence ?? 'daily')
+  const nav = useNavigate()
+  const tpl = templateId ? templateById.get(templateId) : undefined
+  const cat = tpl ? categoryByKey[tpl.cat] : undefined
+  const tplSkill = tpl ? skillForCategory(tpl.cat, skills) : undefined
+  // a library quest in an area with no skill yet can plant that skill on the way
+  const [plant, setPlant] = useState(false)
+
+  const [title, setTitle] = useState(quest?.title ?? tpl?.title ?? '')
+  const [minutes, setMinutes] = useState(String(quest?.minutes ?? tpl?.minutes ?? ''))
+  const [skillIds, setSkillIds] = useState<string[]>(quest?.skillIds.filter((id) => skillsMap[id]) ?? (skillId ? [skillId] : tplSkill ? [tplSkill.id] : []))
+  const [difficulty, setDifficulty] = useState<Difficulty>(quest?.difficulty ?? tpl?.difficulty ?? 'easy')
+  const [customXp, setCustomXp] = useState(quest?.customXp ? String(quest.customXp) : tpl && tpl.xp !== DIFFICULTY_XP[tpl.difficulty] ? String(tpl.xp) : '')
+  const [recurrence, setRecurrence] = useState<Recurrence>(quest?.recurrence ?? tpl?.recurrence ?? 'daily')
   const [tier, setTier] = useState<Tier>(quest?.tier ?? 'side')
   const [dueDate, setDueDate] = useState(quest?.dueDate ?? '')
-  const [notes, setNotes] = useState(quest?.notes ?? '')
+  const [notes, setNotes] = useState(quest?.notes ?? tpl?.tip ?? '')
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -34,11 +45,14 @@ export function QuestFormSheet({ questId, skillId, onClose, onSwitchToSkill }: {
 
   const save = () => {
     if (!title.trim()) { setError('What do you need to do?'); return }
+    const { addQuest, updateQuest, addSkill } = useGameStore.getState()
+    const planted = plant && cat ? [addSkill({ name: cat.skill.name, icon: cat.skill.icon, color: cat.color, category: cat.skill.category })] : []
+    const mins = Math.round(Number(minutes))
     const input = {
-      title, notes, skillIds, difficulty, customXp: custom > 0 ? Math.min(custom, 5000) : undefined,
+      title, notes, skillIds: [...skillIds, ...planted], difficulty, customXp: custom > 0 ? Math.min(custom, 5000) : undefined,
       recurrence, tier, dueDate: recurrence === 'once' ? dueDate : '',
+      minutes: mins > 0 ? Math.min(mins, 600) : undefined, templateId: quest?.templateId ?? tpl?.id,
     }
-    const { addQuest, updateQuest } = useGameStore.getState()
     if (quest) { updateQuest(quest.id, input); toast({ kind: 'info', title: 'Quest updated' }, 2000) }
     else { addQuest(input); toast({ kind: 'info', title: 'Quest created', subtitle: `+${xpShown} XP when completed` }, 2500) }
     onClose()
@@ -47,11 +61,11 @@ export function QuestFormSheet({ questId, skillId, onClose, onSwitchToSkill }: {
   return (
     <>
       <Sheet
-        open onClose={onClose} title={quest ? 'Edit quest' : 'New quest'}
-        headerRight={!quest ? (
+        open onClose={onClose} title={quest ? 'Edit quest' : tpl ? 'Make it yours' : 'New quest'}
+        headerRight={!quest && !tpl ? (
           <button type="button" onClick={onSwitchToSkill} className="press h-11 whitespace-nowrap rounded-full px-2 text-[0.8125rem] font-semibold text-violet-soft">+ Skill</button>
         ) : undefined}
-        footer={<Button size="lg" full onClick={save}>{quest ? 'Save changes' : 'Create quest'}</Button>}
+        footer={<Button size="lg" full onClick={save}>{quest ? 'Save changes' : tpl ? 'Add quest' : 'Create quest'}</Button>}
       >
         <form className="space-y-5 pb-2" onSubmit={(e) => { e.preventDefault(); save() }}>
           <Field label="Quest" error={error}>
@@ -60,6 +74,10 @@ export function QuestFormSheet({ questId, skillId, onClose, onSwitchToSkill }: {
                 onChange={(e) => { setTitle(e.target.value); setError('') }} />
             )}
           </Field>
+
+          {!quest && !tpl && (
+            <button type="button" onClick={() => { onClose(); nav('/discover') }} className="press -mt-2 flex min-h-11 items-center gap-2 text-[0.8125rem] font-semibold text-violet-soft"><Compass size={17} />Need an idea? Browse the quest library</button>
+          )}
 
           <div className="space-y-2">
             <p className="text-[0.8125rem] font-medium text-ink2">Skills {skills.length > 0 && <span className="text-ink3">· XP goes to each</span>}</p>
@@ -77,6 +95,7 @@ export function QuestFormSheet({ questId, skillId, onClose, onSwitchToSkill }: {
                 ))}
               </div>
             )}
+            {cat && !tplSkill && <Chip active={plant} color={cat.color} onClick={() => setPlant((v) => !v)}><Icon name={cat.skill.icon} size={15} />{plant ? '' : '+ '}Start a {cat.skill.name} skill</Chip>}
           </div>
 
           <div className="space-y-2">
@@ -101,6 +120,11 @@ export function QuestFormSheet({ questId, skillId, onClose, onSwitchToSkill }: {
             <p className="text-[0.8125rem] font-medium text-ink2">Importance</p>
             <Segmented label="Importance" value={tier} onChange={setTier}
               options={[{ value: 'side', label: 'Side quest' }, { value: 'main', label: 'Main quest' }]} />
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="mins" className="text-[0.8125rem] font-medium text-ink2">Time needed <span className="font-normal text-ink3">(minutes, optional)</span></label>
+            <input id="mins" inputMode="numeric" className={`${inputCls} !h-11 !w-28 text-right`} value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/[^0-9]/g, '').slice(0, 3))} />
           </div>
 
           {recurrence === 'once' && (

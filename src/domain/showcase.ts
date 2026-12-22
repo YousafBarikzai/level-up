@@ -1,37 +1,38 @@
-import type { Boss, Challenge, Completion, GameState, Quest, Skill } from './types'
+import type { Boss, Campaign, Challenge, Completion, Difficulty, GameState, Quest, Recurrence, Skill } from './types'
 import { addDays, toLocalDate } from './dates'
-import { baseXp, awardedXp } from './xp'
-import { levelFromXp } from './levels'
-import { skillXpMap } from './progress'
-import { SKILL_MILESTONES, badgeId } from './skillpath'
+import { awardedXp, baseXp, DIFFICULTY_XP } from './xp'
 import { unlockedMilestones } from './milestones'
-import { defaultCosmetics, defaultSettings } from '../store/migrations'
+import { skillXpMap } from './progress'
+import { levelFromXp } from './levels'
+import { SKILL_MILESTONES, badgeId } from './skillpath'
+import { defaultCosmetics, defaultSettings, odysseyDefaults, SCHEMA_VERSION } from '../store/migrations'
+import { CAMPAIGN_TEMPLATES, stepKey } from './campaigns'
+import { BOSS_TEMPLATES } from './bosses'
+import { defaultTree, treeViews } from './trees'
+import { buildMissions, syncClaims } from './missions'
+import { earnedItemIds, itemById } from './items'
 
-/**
- * Isolated, in-memory sample account for demos. It is never written to storage and is
- * built relative to "today" so streaks and recurrence behave realistically.
- */
+/** Sample player for demos. Lives in memory only and is always labelled as sample data. */
 export function buildShowcaseState(now = new Date()): GameState {
   const today = toLocalDate(now)
-  const at = (offset: number, hour: number, min = 10) => {
-    const d = new Date(now); d.setDate(d.getDate() - offset); d.setHours(hour, min, 0, 0); return d
-  }
-  const created = at(40, 9).toISOString()
-  const sk = (id: string, name: string, icon: string, color: string, category: string, order: number): Skill =>
+  const at = (daysAgo: number, h: number, m = 0) => { const d = new Date(now); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d }
+  const created = at(215, 9).toISOString()
+
+  const skill = (id: string, name: string, icon: string, color: string, category: string, order: number): Skill =>
     ({ id, name, icon, color, category, archived: false, createdAt: created, order })
   const skills: Record<string, Skill> = {
-    rev: sk('rev', 'Academic Revision', 'GraduationCap', '#6D7CFF', 'Learning', 0),
-    qur: sk('qur', 'Quran Memorisation', 'BookMarked', '#19D9A2', 'Faith', 1),
-    ara: sk('ara', 'Arabic', 'Languages', '#F5B83D', 'Learning', 2),
-    fut: sk('fut', 'Football', 'Goal', '#9BD94A', 'Sport', 3),
-    cal: sk('cal', 'Calisthenics', 'Dumbbell', '#FF8A4C', 'Fitness', 4),
-    spk: sk('spk', 'Confidence & Speaking', 'Mic', '#E56BFF', 'Personal', 5),
+    rev: skill('rev', 'Academic Revision', 'GraduationCap', '#6D7CFF', 'Learning', 0),
+    qur: skill('qur', 'Quran Memorisation', 'BookMarked', '#19D9A2', 'Faith', 1),
+    ara: skill('ara', 'Arabic', 'Languages', '#F5B83D', 'Learning', 2),
+    cal: skill('cal', 'Calisthenics', 'Dumbbell', '#FF8A4C', 'Fitness', 3),
+    fut: skill('fut', 'Football', 'Goal', '#9BD94A', 'Sport', 4),
+    spk: skill('spk', 'Confidence & Speaking', 'Mic', '#E56BFF', 'Personal', 5),
   }
-  const q = (id: string, title: string, skillIds: string[], difficulty: Quest['difficulty'], recurrence: Quest['recurrence'], tier: Quest['tier'] = 'side'): Quest =>
-    ({ id, title, skillIds, difficulty, recurrence, tier, archived: false, createdAt: created })
+  const q = (id: string, title: string, skillIds: string[], difficulty: Difficulty, recurrence: Recurrence, tier: Quest['tier'] = 'side', customXp?: number): Quest =>
+    ({ id, title, skillIds, difficulty, recurrence, tier, customXp, archived: false, createdAt: created })
   const quests: Record<string, Quest> = {
-    qRev: q('qRev', 'Past-paper revision block', ['rev'], 'medium', 'daily', 'main'),
-    qQur: q('qQur', 'Memorise 3 ayat', ['qur'], 'medium', 'daily', 'main'),
+    qRev: q('qRev', 'Revise for 45 minutes', ['rev'], 'medium', 'daily', 'main'),
+    qQur: q('qQur', 'Memorise a few ayat', ['qur'], 'medium', 'daily'),
     qAra: q('qAra', 'Learn 5 Arabic words', ['ara'], 'easy', 'daily'),
     qCal: q('qCal', 'Push-up and pull-up session', ['cal'], 'medium', 'daily'),
     qFut: q('qFut', 'Ball-control drills', ['fut'], 'medium', 'weekly'),
@@ -50,64 +51,113 @@ export function buildShowcaseState(now = new Date()): GameState {
 
   const completions: Completion[] = []
   let n = 0
-  const add = (offset: number, hour: number, qid: string, streakDay: number) => {
-    const quest = quests[qid]; const d = at(offset, hour, Math.floor(rnd() * 50) + 5)
-    const base = baseXp(quest)
-    completions.push({
-      id: `s${++n}`, questId: qid, questTitle: quest.title, skillIds: quest.skillIds, baseXp: base,
-      xp: awardedXp(base, Math.min(streakDay, 15)), completedAt: d.toISOString(), date: toLocalDate(d), rec: quest.recurrence,
-    })
+  const log = (offset: number, hour: number, questId: string, title: string, skillIds: string[], base: number, streakDay: number, rec?: Recurrence) => {
+    const d = at(offset, hour, Math.floor(rnd() * 50) + 5)
+    completions.push({ id: `s${++n}`, questId, questTitle: title, skillIds, baseXp: base, xp: awardedXp(base, Math.min(streakDay, 15)), completedAt: d.toISOString(), date: toLocalDate(d), rec })
   }
-  // 40 days of history; a clean 12-day streak ending yesterday
-  for (let off = 40; off >= 1; off--) {
-    const streakDay = off <= 12 ? 13 - off : 0
-    const active = off <= 12 || rnd() > 0.45
-    if (!active) continue
-    // Revision is kept sparse so the boss fight (below) is at 4/5
+  const add = (offset: number, hour: number, qid: string, streakDay: number) => {
+    const quest = quests[qid]
+    log(offset, hour, qid, quest.title, quest.skillIds, baseXp(quest), streakDay, quest.recurrence)
+  }
+
+  // the long road: older weeks with bigger sessions, a clean 12-day streak at the end
+  const big: [string, string, string, number][] = [
+    ['old1', 'Timed past paper', 'rev', 250], ['old2', 'Revise a full juz', 'qur', 250], ['old3', 'Full-body workout', 'cal', 100],
+    ['old4', 'Play a match', 'fut', 100], ['old5', 'Present to the class', 'spk', 250], ['old6', 'Hold an Arabic conversation', 'ara', 100],
+  ]
+  for (let off = 210; off >= 13; off--) {
+    if (off % 9 === 4 && rnd() > 0.35) continue
+    if (off > 7) add(off, 17, 'qRev', 6)
+    add(off, 6, 'qQur', 6)
+    if (rnd() > 0.35) add(off, 8, 'qAra', 6)
+    if (rnd() > 0.45) add(off, 18, 'qCal', 6)
+    if (off % 7 === 3) add(off, 16, 'qFut', 6)
+    if (off % 7 === 5) add(off, 19, 'qSpk', 6)
+    const b = big[off % big.length]
+    if (off > 14) log(off, 15, b[0], b[1], [b[2]], b[3], 6)
+  }
+  for (let off = 12; off >= 1; off--) {
+    const streakDay = 13 - off
     if (off > 6 && rnd() > 0.4) add(off, 17, 'qRev', streakDay)
-    if (rnd() > 0.2) add(off, 6, 'qQur', streakDay)
+    if (rnd() > 0.2 || off === 6 || off === 2) add(off, 6, 'qQur', streakDay)
     if (rnd() > 0.3) add(off, 8, 'qAra', streakDay)
     if (off % 2 === 1 && rnd() > 0.2) add(off, 18, 'qCal', streakDay)
     if (off % 7 === 3) add(off, 16, 'qFut', streakDay)
     if (off % 7 === 5) add(off, 19, 'qSpk', streakDay)
   }
-  // exactly 4 revision sessions after the Titan appeared (6 days ago)
+  // exactly 4 revision sessions after the Titan appeared (6 days ago), so today's session lands the final blow
   for (const off of [5, 4, 3, 1]) add(off, 17, 'qRev', 13 - off)
   // 3 one-off tasks finished after The Procrastinator appeared (14 days ago)
   add(11, 15, 'qOne1', 0); add(8, 12, 'qOne3', 0); add(2, 13, 'qOne5', 3)
-  completions.sort((a, b) => a.completedAt.localeCompare(b.completedAt))
-  // the Revision quest is still open today so completing it lands the killing blow
-  const stillOpen = completions.filter((c) => !(c.questId === 'qRev' && c.date === today))
-  completions.length = 0; completions.push(...stillOpen)
 
-  const boss = (b: Omit<Boss, 'createdAt'>): Boss => ({ ...b, createdAt: created })
+  // campaigns: one finished, one a single session away from its next chapter
+  const campaign = (id: string, key: string, skillId: string, startDay: number): Campaign => {
+    const t = CAMPAIGN_TEMPLATES.find((x) => x.key === key)!
+    return { id, title: t.title, description: t.description, icon: t.icon, color: t.color, skillId, template: key, createdAt: at(startDay, 9).toISOString(), steps: t.steps.map((s, i) => ({ ...s, id: `s${i}` })) }
+  }
+  const surah = campaign('cSurah', 'surah', 'qur', 90)
+  const gcse = campaign('cGcse', 'gcse-9', 'rev', 60)
+  let day = 88
+  for (const s of surah.steps) for (let i = 0; i < s.target; i++) log(Math.max(14, day--), 20, stepKey(surah.id, s.id), s.title, ['qur'], DIFFICULTY_XP[s.difficulty], 5)
+  day = 58
+  gcse.steps.slice(0, 5).forEach((s, si) => { for (let i = 0; i < s.target - (si === 4 ? 1 : 0); i++) log(Math.max(8, day -= 2), 16, stepKey(gcse.id, s.id), s.title, ['rev'], DIFFICULTY_XP[s.difficulty], 5) })
+  completions.sort((a, b) => a.completedAt.localeCompare(b.completedAt))
+
+  const boss = (id: string, key: string, startDay: number, more: Partial<Boss> = {}): Boss => {
+    const t = BOSS_TEMPLATES.find((x) => x.key === key)!
+    return { id, name: t.name, description: t.description, art: t.art, color: t.color, objective: t.objective, xpReward: t.xpReward, template: key, startedAt: at(startDay, 0).toISOString(), createdAt: created, ...more }
+  }
   const bosses: Record<string, Boss> = {
-    titan: boss({ id: 'titan', name: 'Revision Titan', art: 'titan', color: '#6D7CFF', template: 'revision-titan',
-      description: 'A towering heap of unread notes. Wear it down with five focused study sessions.',
-      objective: { type: 'completions', target: 5, skillId: 'rev' }, xpReward: 150, startedAt: at(6, 0).toISOString() }),
-    sloth: boss({ id: 'sloth', name: 'The Procrastinator', art: 'sloth', color: '#FF8A4C', template: 'procrastinator',
-      description: 'Always “later”. Finish five outstanding one-off tasks to catch up with yourself.',
-      objective: { type: 'oneoff', target: 5 }, xpReward: 120, startedAt: at(14, 0).toISOString() }),
-    guardian: boss({ id: 'guardian', name: 'Consistency Guardian', art: 'guardian', color: '#19D9A2', template: 'consistency-guardian',
-      description: 'Guards the gate of habit. Only a seven-day streak will open it.',
-      objective: { type: 'streak', target: 7 }, xpReward: 200, startedAt: at(12, 0).toISOString() }),
+    titan: boss('titan', 'revision-titan', 6, { objective: { type: 'completions', target: 5, skillId: 'rev' }, phases: 2 }),
+    sloth: boss('sloth', 'procrastinator', 14),
+    guardian: boss('guardian', 'consistency-guardian', 12),
+    hydra: boss('hydra', 'distraction-hydra', 60, { difficulty: 'hard', phases: 3 }),
+    golem: boss('golem', 'comfort-golem', 80, { objective: { type: 'completions', target: 8, skillId: 'cal' } }),
+    wyrm: boss('wyrm', 'chaos-wyrm', 110, { difficulty: 'legend', phases: 4 }),
   }
 
   const challenge: Challenge = {
     id: 'showcase-challenge', title: 'Mock-exam marathon', skillName: 'Academic Revision', skillId: 'rev', target: 10, days: 14,
-    creator: 'Sample Hero', role: 'host', startedAt: at(6, 9).toISOString(), createdAt: at(6, 9).toISOString(), transport: 'code',
+    creator: 'Sample Hero', role: 'host', startedAt: at(6, 9).toISOString(), createdAt: at(6, 9).toISOString(), transport: 'code', mode: 'versus',
     results: [{ id: 'r1', name: 'Sample friend (demo)', completions: 7, target: 10, xp: 410, reportedAt: at(1, 20).toISOString(), verified: false }],
   }
 
   const state: GameState = {
-    schemaVersion: 2,
+    schemaVersion: SCHEMA_VERSION,
     profile: {
       id: 'showcase', name: 'Sample Hero', avatarIcon: 'Rocket', avatarColor: '#19D9A2',
       createdAt: created, settings: { ...defaultSettings, reducedMotion: 'system' },
     },
     skills, quests, completions, bosses, challenges: { [challenge.id]: challenge },
     cosmetics: { ...defaultCosmetics }, plusDemo: false, seenMilestones: [], seenBadges: [],
+    ...odysseyDefaults(),
+    campaigns: { [surah.id]: surah, [gcse.id]: gcse },
+    restDays: [addDays(today, -20), addDays(today, -31)],
+    mapAt: 'ridge',
+    goals: { dailyQuests: 4, weeklyDays: 5, weeklyXp: 1200 },
   }
+  // skill trees grown as far as the sample history allows; the revision tree keeps one node waiting for a tap
+  for (const s of Object.values(skills)) {
+    const tree = defaultTree(s)
+    for (let pass = 0; pass < 5; pass++) {
+      for (const v of treeViews(tree, s.id, completions)) {
+        if (v.state === 'ready' && v.y < 3) tree.unlocked[v.id] = at(100 - v.y * 20, 18).toISOString()
+      }
+    }
+    state.trees[s.id] = tree
+  }
+  for (const id of ['head:stargazer', 'neck:scarf', 'back:cape', 'fx:fireflies', 'xpbar:stars', 'celebrate:meteors', 'form:drake', 'nova:rose']) {
+    const u = itemById.get(id)!.unlock
+    state.purchases.push({ item: id, coins: u.kind === 'shop' ? u.coins : 0, at: at(30, 12).toISOString() })
+    state.unlocked.push(id)
+  }
+  state.unlocked = [...new Set([...state.unlocked, ...earnedItemIds(state)])]
+  state.cosmetics = {
+    ...state.cosmetics, head: 'aegis', back: 'crystal', fx: 'moons', neck: 'aurora', frame: 'laurel', plate: 'aurora', bg: 'scholars',
+    title: 'Boss Breaker', emblem: 'Shield', xpbar: 'stars', celebrate: 'meteors',
+  }
+  state.missions = buildMissions(state, today)
+  state.claims = syncClaims(state, today)
   // mark everything already earned as seen so only live demo actions animate
   state.seenMilestones = unlockedMilestones(state)
   const xp = skillXpMap(completions)
@@ -115,6 +165,5 @@ export function buildShowcaseState(now = new Date()): GameState {
     const lvl = levelFromXp(xp[id] ?? 0).level
     for (const m of SKILL_MILESTONES) if (lvl >= m.level) state.seenBadges.push(badgeId(id, m.level))
   }
-  void addDays
   return state
 }

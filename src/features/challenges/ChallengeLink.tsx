@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Trophy } from 'lucide-react'
+import { MyNova } from '../../components/fx/Nova'
 import { Screen } from '../../components/ui/Screen'
 import { Button, Chip, EmptyState } from '../../components/ui/primitives'
 import { useGameStore } from '../../store/useGameStore'
@@ -24,8 +24,8 @@ export function ChallengeLink({ kind }: { kind: 'c' | 'r' }) {
   if (!shared) {
     return (
       <Screen title="Challenge" back>
-        <div className="card"><EmptyState icon="Trophy" title="This link is not valid" body="The code is damaged or incomplete. Ask your friend to send it again."
-          action={<Button onClick={() => nav('/challenges', { replace: true })}>Open challenges</Button>} /></div>
+        <EmptyState icon="Trophy" title="This link is not valid" body="The code is damaged or incomplete. Ask your friend to send it again."
+          action={<Button onClick={() => nav('/challenges', { replace: true })}>Open challenges</Button>} />
       </Screen>
     )
   }
@@ -48,14 +48,14 @@ export function ChallengeLink({ kind }: { kind: 'c' | 'r' }) {
 
   return (
     <Screen title={kind === 'c' ? 'Challenge invite' : 'Friend result'} back>
-      <div className="card relative overflow-hidden p-5 text-center">
-        <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-s2 text-gold"><Trophy size={26} /></span>
-        <p className="micro">{kind === 'c' ? `${shared.creator} invites you` : `${result!.name} reports`}</p>
-        <h2 className="mt-1 text-[1.25rem] font-bold leading-tight">{shared.title}</h2>
-        <p className="mt-1 text-ink2">Reach <b className="num text-ink">{shared.target}</b> {shared.skillName === 'Any skill' ? 'quests' : `${shared.skillName} quests`} in <b className="num text-ink">{shared.days}</b> days</p>
-        {result && <p className="num mt-3 text-[1.5rem] font-bold">{result.completions}<span className="text-ink3">/{shared.target}</span></p>}
+      <div className="flex flex-col items-center pt-2 text-center">
+        <MyNova size={132} mood={kind === 'c' ? 'happy' : 'surprised'} />
+        <p className="mt-3 font-semibold text-gold">{kind === 'c' ? `${shared.creator} ${shared.mode === 'team' ? 'wants you on the team' : 'challenges you'}` : `${result!.name} reports`}</p>
+        <h2 className="mt-1 text-[1.5rem] font-bold leading-tight">{shared.title}</h2>
+        <p className="mt-1.5 text-ink2">Reach <b className="num text-ink">{shared.target}</b> {shared.skillName === 'Any skill' ? 'quests' : `${shared.skillName} quests`}{shared.mode === 'team' ? ' together' : ''} in <b className="num text-ink">{shared.days}</b> days</p>
+        {result && <p className="num mt-3 text-[2rem] font-bold">{result.completions}<span className="text-ink3">{shared.mode === 'team' ? ' towards ' : '/'}{shared.target}</span></p>}
       </div>
-      <div className="mt-3"><SelfReportedNote compact /></div>
+      <div className="mt-6"><SelfReportedNote compact /></div>
 
       {kind === 'c' && !mine && skills.length > 0 && (
         <div className="mt-5">

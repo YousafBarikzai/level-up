@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
-import { Smartphone, Swords, Trophy, Hexagon, Presentation, ArrowRight } from 'lucide-react'
+import { ArrowRight, Presentation, Smartphone } from 'lucide-react'
+import { Scene } from '../../components/art/Scene'
+import { sceneGround } from '../../components/art/scenes'
 import { Nova } from '../../components/fx/Nova'
 import { Button } from '../../components/ui/primitives'
 import { Sheet } from '../../components/ui/Sheet'
@@ -9,59 +11,52 @@ import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useGameStore } from '../../store/useGameStore'
 
-const PREVIEWS = [
-  { icon: <Swords size={20} />, title: 'Quests pay XP', body: 'Daily habits, weekly goals and one-off tasks. Finish them in real life, claim them here.' },
-  { icon: <Hexagon size={20} />, title: 'Skills level up', body: 'Quran, football, revision, cooking. Each one is its own journey with badges.' },
-  { icon: <Trophy size={20} />, title: 'Challenge friends', body: 'Share a link. Compare results. No account needed.' },
-]
-
 /** Public intro for new visitors. Returning players never see it. */
 export function LandingScreen({ onStart }: { onStart: () => void }) {
   const reduced = useReducedMotion()
   const install = useInstallPrompt()
   const enterShowcase = useGameStore((s) => s.enterShowcase)
   const [howTo, setHowTo] = useState(false)
-  const rise = (i: number) => (reduced ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.1 + i * 0.09, duration: 0.5 } })
+  const rise = (i: number) => (reduced ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.15 + i * 0.12, duration: 0.5 } })
   return (
-    <div className="fixed inset-0 overflow-y-auto" style={{ background: 'radial-gradient(120% 60% at 50% 0%, rgba(111,79,245,0.28), transparent 62%), var(--color-bg)' }}>
-      <div className="mx-auto flex min-h-full max-w-[560px] flex-col px-5" style={{ paddingTop: 'calc(var(--sat) + 1.5rem)', paddingBottom: 'calc(var(--sab) + 2rem)' }}>
-        <motion.p {...rise(0)} className="micro text-center !text-ink2" style={{ letterSpacing: '0.3em' }}>LEVEL UP</motion.p>
-        <motion.div {...rise(1)} className="mt-6 flex justify-center">
-          <div className="relative">
-            <span className="absolute inset-0 -z-10 rounded-full blur-3xl" style={{ background: 'radial-gradient(circle, rgba(25,217,162,0.25), transparent 70%)' }} aria-hidden="true" />
-            <Nova size={168} stage={3} mood="happy" />
+    <div className="fixed inset-0 overflow-y-auto bg-bg">
+      <main className="mx-auto max-w-[560px]" style={{ paddingBottom: 'calc(var(--sab) + 2.5rem)' }}>
+        <section className="relative flex min-h-[min(100dvh,860px)] flex-col justify-end overflow-hidden" style={{ background: sceneGround('camp') }}>
+          <div className="absolute inset-x-0 top-0 h-[68%]"><Scene name="camp" /></div>
+          <div className="absolute inset-x-0 top-[38%] h-[30%]" style={{ background: `linear-gradient(180deg, transparent, ${sceneGround('camp')})` }} />
+          <p className="num absolute inset-x-0 text-center text-[1.125rem] font-bold" style={{ top: 'calc(var(--sat) + 18px)' }}>Level Up</p>
+          <motion.div {...rise(0)} className="relative flex justify-center"><Nova size={196} stage={3} mood="happy" neck="scarf" fx="fireflies" /></motion.div>
+          <div className="relative px-5 pb-7 pt-3">
+            <motion.h1 {...rise(1)} className="text-center text-[2.375rem] font-extrabold leading-[1.05]">Your life is the game.</motion.h1>
+            <motion.p {...rise(2)} className="mx-auto mt-3 max-w-[31ch] text-center text-[1.0625rem] text-ink2">Finish real quests. Grow real skills. Nova grows with you.</motion.p>
+            <motion.div {...rise(3)} className="mt-6 space-y-3">
+              <Button size="lg" full onClick={onStart}>Start Your Journey <ArrowRight size={18} /></Button>
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="secondary" onClick={() => enterShowcase()}><Presentation size={17} /> Try the demo</Button>
+                <Button variant="secondary" onClick={() => (install.canPrompt ? install.prompt() : setHowTo(true))}><Smartphone size={17} /> Install app</Button>
+              </div>
+            </motion.div>
           </div>
-        </motion.div>
-        <motion.h1 {...rise(2)} className="mt-4 text-center text-[2rem] font-extrabold leading-[1.1]">
-          Your life is <span className="bg-gradient-to-r from-violet-soft to-emerald bg-clip-text text-transparent">the game.</span>
-        </motion.h1>
-        <motion.p {...rise(3)} className="mx-auto mt-3 max-w-[32ch] text-center text-[1.0625rem] text-ink2">
-          Turn revision, training and habits into XP, levels and boss fights. Meet Nova, your companion.
-        </motion.p>
-        <motion.div {...rise(4)} className="mt-7 space-y-3">
-          <Button size="lg" full onClick={onStart}>Start Your Journey <ArrowRight size={18} /></Button>
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="secondary" onClick={() => enterShowcase()}><Presentation size={17} /> Try the demo</Button>
-            <Button variant="secondary" onClick={() => (install.canPrompt ? install.prompt() : setHowTo(true))}><Smartphone size={17} /> Install app</Button>
-          </div>
-        </motion.div>
+        </section>
 
-        <motion.ul {...rise(5)} className="mt-9 space-y-3" aria-label="Features">
-          {PREVIEWS.map((p) => (
-            <li key={p.title} className="card flex items-start gap-3.5 p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-s2 text-violet-soft">{p.icon}</span>
-              <div><p className="font-semibold leading-tight">{p.title}</p><p className="mt-1 text-[0.875rem] text-ink2">{p.body}</p></div>
-            </li>
-          ))}
-          <li className="card relative overflow-hidden p-4" style={{ background: 'radial-gradient(90% 140% at 10% 20%, rgba(109,124,255,0.2), transparent 60%), var(--color-s1)' }}>
-            <div className="flex items-center gap-3.5">
-              <BossArt art="titan" color="#6D7CFF" size={72} />
-              <div><p className="font-semibold leading-tight">Defeat bosses with real effort</p><p className="mt-1 text-[0.875rem] text-ink2">Five study sessions take down the Revision Titan.</p></div>
-            </div>
-          </li>
-        </motion.ul>
-        <p className="mt-8 text-center text-[0.75rem] text-ink3">Free. Works offline. Your data stays on your phone.</p>
-      </div>
+        <section className="flex items-center gap-4 px-5 pt-10">
+          <div className="min-w-0 flex-1"><h2 className="text-[1.375rem] font-bold leading-tight">Bosses fall to real work</h2><p className="mt-2 text-ink2">Five study sessions bring down the Revision Titan. Tapping does nothing. Turning up does.</p></div>
+          <BossArt art="titan" color="#6D7CFF" size={142} phase={2} />
+        </section>
+        <section className="flex items-center gap-4 px-5 pt-10">
+          <svg viewBox="0 0 150 150" className="h-[142px] w-[142px] shrink-0" role="img" aria-label="A skill tree with four of seven nodes unlocked">
+            <path d="M75 20 L40 62 M75 20 L110 62 M40 62 L22 108 M40 62 L75 108" stroke="#19D9A2" strokeWidth="4" fill="none" /><path d="M110 62 L75 108 M110 62 L128 108 M75 108 L75 140" stroke="rgba(255,255,255,.2)" strokeWidth="3" strokeDasharray="3 6" fill="none" />
+            {([[75, 20, 1], [40, 62, 1], [110, 62, 1], [22, 108, 1], [75, 108, 2], [128, 108, 0]] as const).map(([x, y, s]) => <path key={`${x}${y}`} transform={`translate(${x} ${y})`} d="M0 -17 L14.7 -8.5 V8.5 L0 17 L-14.7 8.5 V-8.5 Z" fill={s === 1 ? '#19D9A2' : '#181D33'} stroke={s === 2 ? '#F5C451' : s ? '#fff' : 'rgba(255,255,255,.25)'} strokeOpacity={s === 1 ? 0.5 : 1} strokeWidth="3" strokeLinejoin="round" />)}
+          </svg>
+          <div className="min-w-0 flex-1"><h2 className="text-[1.375rem] font-bold leading-tight">Every skill is a tree</h2><p className="mt-2 text-ink2">Quran, football, revision, coding. Grow the ready-made trees or plant your own.</p></div>
+        </section>
+        <section className="px-5 pt-10">
+          <h2 className="text-[1.375rem] font-bold leading-tight">A world that opens as you do</h2>
+          <div className="mt-4 grid h-[150px] grid-cols-3 gap-1.5 overflow-hidden rounded-[18px]" aria-hidden="true">{['woods', 'harbour', 'city'].map((k) => <div key={k} className="relative overflow-hidden"><Scene name={k} drift={false} /></div>)}</div>
+          <p className="mt-3 text-ink2">Eight regions, from Lantern Camp to Dawn Summit. Rest days never cost you anything.</p>
+        </section>
+        <p className="mt-12 px-5 text-center text-[0.8125rem] text-ink3">Free. Works offline. Your data stays on your phone.</p>
+      </main>
       <Sheet open={howTo} onClose={() => setHowTo(false)} title="Install Level Up" footer={<Button size="lg" full onClick={() => setHowTo(false)}>Got it</Button>}>
         <ol className="list-decimal space-y-2 pb-2 pl-5 text-ink2">
           <li>Open this page in <b className="text-ink">Chrome</b> or <b className="text-ink">Samsung Internet</b>.</li>

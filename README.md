@@ -8,7 +8,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm test           # unit tests (XP, levels, recurrence, streaks, store, persistence)
 npm run build      # typecheck + production build into dist/
-npm run e2e        # browser end-to-end checks (needs a build and Playwright available)
+npm run e2e        # four browser journeys in parallel (needs a build and Playwright available)
 ```
 
 ## Deploy (GitHub Pages)
@@ -28,8 +28,8 @@ Back up your progress any time: **Profile → Export backup** (JSON). Restore wi
 src/domain/     pure TypeScript rules: XP, levels/ranks, quest recurrence, streaks, milestones (unit-tested)
 src/store/      Zustand store (actions) + schema migrations + UI store (toasts, sheets, effects)
 src/storage/    StorageAdapter interface; localStorage implementation (swap for IndexedDB / cloud later)
-src/features/   one folder per screen: dashboard, quests, skills, activity, profile, onboarding
-src/components/ ui kit (Sheet, AscentBar, LevelCrest...) and fx (level-up overlay, XP float, particles)
+src/features/   one folder per area: dashboard, missions, quests, discover, campaigns, skills, bosses, map, nova, stats, share, showcase...
+src/components/ ui kit (Sheet, AscentBar, LevelCrest...), art (scenes) and fx (Nova, cinematics, XP orbs)
 ```
 XP and levels are never stored; they are derived from the log of completions, so undo, history and future cloud sync stay simple. Data is versioned (`schemaVersion` + `migrations.ts`).
 
@@ -40,14 +40,19 @@ XP and levels are never stored; they are derived from the log of completions, so
 - The player earns the quest XP once; each linked skill earns the full amount.
 - Daily quests reset at local midnight, weekly quests at the start of your chosen week.
 
+## V3: Odyssey
 
-## V2: Nova, Boss Battles, Challenges, Showcase
-
-- **Nova** is an original animated companion that evolves with your level (Spark, Glow, Flare, Prime, Supernova), reacts to quests and speaks now and then.
-- **Cinematics:** level-up (about 4.6 s), boss victory, gold achievement banner and skill level-up. Tap anywhere, press Esc or tap Skip to dismiss immediately. Reduced motion is respected.
-- **Boss Battles** (Quests > Bosses): health, objective and XP reward are derived from the completion log, so undo heals the boss. Custom bosses supported.
-- **Challenges** (Quests > Challenges): peer-to-peer links and codes (`LU1.` / `LU1R.`). Results are self-reported and never verified. There is no server. `ChallengeTransport` in `src/domain/challenges.ts` is the seam for real-time multiplayer later.
-- **Showcase Mode** (Profile > Showcase Mode): isolated in-memory sample profile with demo tools. It never writes to storage; exit restores your real data.
-- **Level Up Plus** (Profile > Plus preview): a clearly labelled product preview. No payments, nothing is sold.
-- **Profile:** favourite skill, longest streak, skill badges, cosmetic themes (Aurora, Ember, Tide, plus Void and Solar in Plus demo), shareable stats card (native share, download or copy fallback).
-- Data schema is now v2. V1 saves migrate automatically on first load.
+- **Quest library** (Quests > Find a quest): 176 editable templates in 12 categories, with search and filters. Suggestions come from local rules in `domain/recommend.ts` (skills, goals, recent activity). No AI service is called.
+- **Nova**: five evolution stages, alternative forms, accessories, idle animations and a colour mixer in the Wardrobe. Nova follows your finger, reacts to taps and can be dragged.
+- **Studio**: backdrop, frame, nameplate, title, emblem, XP bar, theme and celebration.
+- **Skill trees**: branching trees with templates per skill; every node, link and goal can be edited.
+- **Campaigns**: goals as ordered steps. Finishing one opens the next.
+- **Bosses**: nine opponents with phases and three difficulties, a boss of the week that never expires once accepted, custom bosses, and drops that are always shown before the fight.
+- **Adventure map**: eight regions charted by real progress.
+- **Coins, shop and inventory**: coins are derived from finished goals and are separate from XP, so spending never lowers a level. Fixed prices, nothing random, no real money.
+- **Missions**: a daily and weekly board with adjustable workload and swaps. Missed days become rest days (up to a week) and never cost anything.
+- **Challenges**: versus and team modes, templates, share cards, history. Peer-to-peer links and codes (`LU1.` / `LU1R.`); results are self-reported and labelled so. There is no server. `ChallengeTransport` in `src/domain/challenges.ts` is the seam for real multiplayer later.
+- **Statistics** (Activity): calendar, weekly XP, skills, rhythm, records, goals and a shareable weekly report.
+- **Showcase Mode**: a guided, interactive tour in seven stops on an in-memory sample profile. It never writes to storage.
+- **Level Up Plus**: a labelled product preview. No payments, nothing is sold.
+- Data schema is v3. V1 and V2 saves migrate on first load.

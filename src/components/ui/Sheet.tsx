@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useBackClose } from '../../hooks/useBackClose'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 
@@ -31,7 +32,8 @@ export function Sheet({ open, onClose, title, children, footer, headerRight }: {
     return () => { clearTimeout(t); document.removeEventListener('keydown', onKey); prev?.focus?.({ preventScroll: true }) }
   }, [open, onClose])
 
-  return (
+  // rendered at page level so no parent can clip it or paint over it
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">
@@ -65,6 +67,7 @@ export function Sheet({ open, onClose, title, children, footer, headerRight }: {
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }

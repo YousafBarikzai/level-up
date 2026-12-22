@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { Screen } from '../../components/ui/Screen'
 import { SkillCard } from './SkillCard'
+import { SkillRow } from './SkillRow'
 import { EmptyState, Button } from '../../components/ui/primitives'
 import { useGameStore } from '../../store/useGameStore'
 import { useUiStore } from '../../store/useUiStore'
@@ -27,11 +28,10 @@ export function SkillsScreen() {
             action={<Button onClick={() => openSkill()}><Plus size={18} /> Create a skill</Button>} />
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-3">
-          {active.map((s) => <SkillCard key={s.id} skill={s} xp={xp[s.id] ?? 0} questCount={count(s.id)} />)}
-          <button type="button" onClick={() => openSkill()}
-            className="press flex min-h-[132px] flex-col items-center justify-center gap-2 rounded-[16px] border border-dashed border-line-strong text-ink2">
-            <Plus size={24} /><span className="text-[0.8125rem] font-semibold">New skill</span>
+        <div className="rows">
+          {active.map((s) => <SkillRow key={s.id} skill={s} xp={xp[s.id] ?? 0} questCount={count(s.id)} />)}
+          <button type="button" onClick={() => openSkill()} className="press flex min-h-[72px] w-full items-center gap-4 text-left font-semibold text-ink2">
+            <span className="flex h-[60px] w-[60px] items-center justify-center"><span className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-line-strong"><Plus size={20} /></span></span>New skill
           </button>
         </div>
       )}
@@ -39,7 +39,7 @@ export function SkillsScreen() {
         <section className="mt-8">
           <button type="button" onClick={() => setShowArchived((v) => !v)} aria-expanded={showArchived}
             className="press flex h-11 w-full items-center justify-between text-ink2">
-            <span className="micro">Archived · {archived.length}</span>
+            <span className="text-[0.875rem] font-semibold">Archived ({archived.length})</span>
             <ChevronDown size={18} className={showArchived ? 'rotate-180' : ''} />
           </button>
           {showArchived && (

@@ -1,6 +1,7 @@
-import { Check, CalendarDays, Repeat, Diamond } from 'lucide-react'
+import { CalendarDays, Repeat, Diamond } from 'lucide-react'
 import { baseXp } from '../../domain/xp'
 import { resetLabel } from '../../domain/quests'
+import { CheckMark } from '../../components/ui/CheckMark'
 import { Icon } from '../../components/ui/Icon'
 import { useGameStore } from '../../store/useGameStore'
 import { useUiStore } from '../../store/useUiStore'
@@ -11,7 +12,7 @@ import type { Difficulty } from '../../domain/types'
 export const DIFF_COLOR: Record<Difficulty, string> = {
   trivial: '#6E7491', easy: '#19D9A2', medium: '#5BA8FF', hard: '#A996FF', epic: '#F5C451',
 }
-const DIFF_LABEL: Record<Difficulty, string> = { trivial: 'Trivial', easy: 'Easy', medium: 'Medium', hard: 'Hard', epic: 'Epic' }
+export const DIFF_LABEL: Record<Difficulty, string> = { trivial: 'Trivial', easy: 'Easy', medium: 'Medium', hard: 'Hard', epic: 'Epic' }
 
 export function QuestCard({ view, highlight }: { view: QuestView; highlight?: boolean }) {
   const { quest, status, overdue, skills } = view
@@ -28,10 +29,10 @@ export function QuestCard({ view, highlight }: { view: QuestView; highlight?: bo
 
   return (
     <div
-      className="card relative flex items-center gap-1 overflow-hidden pr-3"
-      style={highlight ? { animation: 'pulse-hint 1.8s ease-in-out 3' } : undefined}
+      className="relative flex items-center gap-1 pr-1"
+      style={highlight ? { animation: 'pulse-hint 1.8s ease-in-out 3', borderRadius: 12 } : undefined}
     >
-      {quest.tier === 'main' && <span className="absolute inset-y-0 left-0 w-[3px] bg-gold" />}
+      {quest.tier === 'main' && <span className="absolute inset-y-3 left-0 w-[3px] rounded-full bg-gold" />}
       <button
         type="button"
         aria-label={done ? `Undo completion of ${quest.title}` : `Complete ${quest.title}`}
@@ -42,18 +43,7 @@ export function QuestCard({ view, highlight }: { view: QuestView; highlight?: bo
           toggle(quest.id, done, { x: r.left + r.width / 2, y: r.top + r.height / 2 })
         }}
       >
-        <span
-          className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors ${
-            done ? 'border-emerald bg-emerald text-bg' : 'border-ink3'
-          }`}
-        >
-          {done && (
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12.5l4.5 4.5L19 7.5" strokeDasharray="24" strokeDashoffset="24" style={{ animation: 'draw 0.25s ease-out forwards' }} />
-            </svg>
-          )}
-          {!done && <Check size={14} className="opacity-0" />}
-        </span>
+        <CheckMark done={done} />
       </button>
       <button
         type="button"
@@ -78,6 +68,7 @@ export function QuestCard({ view, highlight }: { view: QuestView; highlight?: bo
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: DIFF_COLOR[quest.difficulty] }} />
             {DIFF_LABEL[quest.difficulty]}
           </span>
+          {!!quest.minutes && !done && <span className="text-ink3">{quest.minutes} min</span>}
           {overdue && <span className="font-semibold text-danger">Overdue</span>}
           {!overdue && quest.dueDate && !done && <span className="text-ink3">Due {quest.dueDate.slice(5)}</span>}
         </span>

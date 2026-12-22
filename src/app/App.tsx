@@ -1,5 +1,5 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useGameStore } from '../store/useGameStore'
 import { useReducedMotion, useSystemReduced } from '../hooks/useReducedMotion'
 import { BottomNav } from '../components/ui/BottomNav'
@@ -12,29 +12,39 @@ import { CelebrationHost } from '../components/fx/CelebrationHost'
 import { HomeScreen } from '../features/dashboard/HomeScreen'
 import { QuestsScreen } from '../features/quests/QuestsScreen'
 import { SkillsScreen } from '../features/skills/SkillsScreen'
-import { SkillDetail } from '../features/skills/SkillDetail'
-import { ActivityScreen } from '../features/activity/ActivityScreen'
-import { ProfileScreen } from '../features/profile/ProfileScreen'
-import { OnboardingScreen } from '../features/onboarding/OnboardingScreen'
 import { LandingScreen } from '../features/landing/LandingScreen'
-import { BossesScreen } from '../features/bosses/BossesScreen'
-import { ChallengesScreen } from '../features/challenges/ChallengesScreen'
-import { ChallengeLink } from '../features/challenges/ChallengeLink'
-import { PlusScreen } from '../features/plus/PlusScreen'
 import { ShowcaseBar } from '../features/showcase/ShowcaseBar'
-import { COSMETIC_SETS, isUnlocked } from '../domain/cosmetics'
-import { totalXp } from '../domain/progress'
-import { levelFromXp } from '../domain/levels'
-import { longestStreak } from '../domain/streaks'
+import { NOVA_LINES } from '../domain/cosmetics'
+import { equipped } from '../domain/items'
+import { useToday } from '../hooks/useToday'
+import { useUiStore } from '../store/useUiStore'
+
+// everything past the first two tabs loads on demand; the service worker precaches all of it for offline use
+const SkillDetail = lazy(() => import('../features/skills/SkillDetail').then((m) => ({ default: m.SkillDetail })))
+const ActivityScreen = lazy(() => import('../features/activity/ActivityScreen').then((m) => ({ default: m.ActivityScreen })))
+const ProfileScreen = lazy(() => import('../features/profile/ProfileScreen').then((m) => ({ default: m.ProfileScreen })))
+const OnboardingScreen = lazy(() => import('../features/onboarding/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })))
+const DiscoverScreen = lazy(() => import('../features/discover/DiscoverScreen').then((m) => ({ default: m.DiscoverScreen })))
+const CampaignsScreen = lazy(() => import('../features/campaigns/CampaignsScreen').then((m) => ({ default: m.CampaignsScreen })))
+const CampaignDetail = lazy(() => import('../features/campaigns/CampaignDetail').then((m) => ({ default: m.CampaignDetail })))
+const BossesScreen = lazy(() => import('../features/bosses/BossesScreen').then((m) => ({ default: m.BossesScreen })))
+const ArenaScreen = lazy(() => import('../features/bosses/ArenaScreen').then((m) => ({ default: m.ArenaScreen })))
+const ChallengesScreen = lazy(() => import('../features/challenges/ChallengesScreen').then((m) => ({ default: m.ChallengesScreen })))
+const ChallengeLink = lazy(() => import('../features/challenges/ChallengeLink').then((m) => ({ default: m.ChallengeLink })))
+const MapScreen = lazy(() => import('../features/map/MapScreen').then((m) => ({ default: m.MapScreen })))
+const WardrobeScreen = lazy(() => import('../features/nova/WardrobeScreen').then((m) => ({ default: m.WardrobeScreen })))
+const StudioScreen = lazy(() => import('../features/nova/StudioScreen').then((m) => ({ default: m.StudioScreen })))
+const InventoryScreen = lazy(() => import('../features/nova/InventoryScreen').then((m) => ({ default: m.InventoryScreen })))
+const ShopScreen = lazy(() => import('../features/nova/ShopScreen').then((m) => ({ default: m.ShopScreen })))
+const PlusScreen = lazy(() => import('../features/plus/PlusScreen').then((m) => ({ default: m.PlusScreen })))
+const Loading = () => <div className="flex-1" aria-busy="true" />
 
 export function App() {
   const hasProfile = useGameStore((s) => !!s.profile)
   const [started, setStarted] = useState(false)
-  const theme = useGameStore((s) => s.cosmetics.theme)
-  const themeOk = useGameStore((s) => {
-    const set = COSMETIC_SETS.find((c) => c.key === s.cosmetics.theme)
-    return !!set && isUnlocked(set, { level: levelFromXp(totalXp(s)).level, bestStreak: longestStreak(s.completions), plusDemo: s.plusDemo })
-  })
+  const theme = useGameStore((s) => equipped(s, 'theme'))
+  const showcase = useGameStore((s) => s.mode === 'showcase')
+  const today = useToday()
   const reduced = useReducedMotion()
   const sys = useSystemReduced()
   useEffect(() => {
@@ -44,17 +54,33 @@ export function App() {
     navigator.storage?.persist?.().catch(() => {})
   }, [reduced, sys])
 
-  useEffect(() => { document.documentElement.dataset.theme = themeOk ? theme : 'aurora' }, [theme, themeOk])
+  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
 
-  if (!hasProfile) return started ? <OnboardingScreen /> : <LandingScreen onStart={() => setStarted(true)} />
+  // open the day: missed days become rest days and the mission board is dealt
+  useEffect(() => {
+    if (!hasProfile) return
+    if (useGameStore.getState().refreshDay(today) > 0) setTimeout(() => useUiStore.getState().novaReact('love', NOVA_LINES.back[0], 7000), 700)
+  }, [hasProfile, today, showcase])
+
+  if (!hasProfile) return started ? <Suspense fallback={<Loading />}><OnboardingScreen /></Suspense> : <LandingScreen onStart={() => setStarted(true)} />
   return (
     <HashRouter>
       <div className="fixed inset-0 mx-auto flex max-w-[560px] flex-col">
         <ShowcaseBar />
+        <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<HomeScreen />} />
           <Route path="/quests" element={<QuestsScreen />} />
           <Route path="/bosses" element={<BossesScreen />} />
+          <Route path="/bosses/:id" element={<ArenaScreen />} />
+          <Route path="/discover" element={<DiscoverScreen />} />
+          <Route path="/campaigns" element={<CampaignsScreen />} />
+          <Route path="/campaigns/:id" element={<CampaignDetail />} />
+          <Route path="/map" element={<MapScreen />} />
+          <Route path="/nova" element={<WardrobeScreen />} />
+          <Route path="/studio" element={<StudioScreen />} />
+          <Route path="/inventory" element={<InventoryScreen />} />
+          <Route path="/shop" element={<ShopScreen />} />
           <Route path="/challenges" element={<ChallengesScreen />} />
           <Route path="/c/:code" element={<ChallengeLink kind="c" />} />
           <Route path="/r/:code" element={<ChallengeLink kind="r" />} />
@@ -65,6 +91,7 @@ export function App() {
           <Route path="/profile" element={<ProfileScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
         <Fab />
         <BottomNav />
         <SheetHost />

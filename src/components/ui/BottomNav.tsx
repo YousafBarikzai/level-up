@@ -15,7 +15,11 @@ const TABS = [
 export function BottomNav() {
   const reduced = useReducedMotion()
   const { pathname } = useLocation()
-  const hub = ['/bosses', '/challenges'].some((p) => pathname.startsWith(p))
+  const at = (...p: string[]) => p.some((x) => pathname.startsWith(x))
+  // screens without a tab of their own light up the tab they belong to
+  const home = at('/map')
+  const hub = at('/bosses', '/challenges', '/campaigns', '/discover')
+  const mine = at('/nova', '/studio', '/shop', '/inventory', '/plus')
   const available = useQuestViews().filter((v) => v.status === 'available').length
   return (
     <nav aria-label="Main" className="relative z-20 shrink-0 border-t border-line bg-s1" style={{ paddingBottom: 'var(--sab)' }}>
@@ -24,7 +28,7 @@ export function BottomNav() {
           <li key={to} className="flex-1">
             <NavLink to={to} end={to === '/'} aria-label={to === '/quests' && available > 0 ? `Quests, ${available} available` : label} className="press relative flex h-full flex-col items-center justify-center gap-0.5">
               {({ isActive: a }) => {
-                const isActive = to === '/quests' ? a || hub : a
+                const isActive = a || (to === '/' && home) || (to === '/quests' && hub) || (to === '/profile' && mine)
                 return (
                 <>
                   {isActive && (

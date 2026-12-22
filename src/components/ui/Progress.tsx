@@ -3,23 +3,24 @@ import { useReducedMotion } from '../../hooks/useReducedMotion'
 
 /** The signature "Ascent Bar". */
 export function AscentBar({
-  value, size = 'md', color, label, sheen = false,
-}: { value: number; size?: 'sm' | 'md' | 'lg'; color?: string; label: string; sheen?: boolean }) {
+  value, size = 'md', color, label, sheen = false, skin = 'ascent',
+}: { value: number; size?: 'sm' | 'md' | 'lg'; color?: string; label: string; sheen?: boolean; skin?: string }) {
   const reduced = useReducedMotion()
   const pct = Math.max(0, Math.min(1, value)) * 100
-  const h = size === 'sm' ? 'h-1.5' : size === 'md' ? 'h-2' : 'h-2.5'
+  const h = skin !== 'ascent' ? 'h-3.5' : size === 'sm' ? 'h-1.5' : size === 'md' ? 'h-2' : 'h-2.5'
   return (
     <div
       role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}
-      className={`relative w-full overflow-hidden rounded-full bg-white/[0.07] ${h}`}
+      className={`relative w-full overflow-hidden bg-white/[0.09] ${h} ${skin === 'segments' ? 'rounded-[4px]' : 'rounded-full'}`}
     >
       <motion.div
-        className={`relative h-full rounded-full ${sheen && !reduced ? 'sheen' : ''}`}
-        style={{ background: color ?? 'linear-gradient(90deg, var(--color-violet), var(--color-emerald))' }}
+        className={`relative h-full ${skin === 'segments' ? 'rounded-[4px]' : 'rounded-full'} xb-${skin} ${sheen && !reduced ? 'sheen' : ''}`}
+        style={skin !== 'ascent' ? undefined : { background: color ?? 'linear-gradient(90deg, var(--color-violet), var(--color-emerald))' }}
         initial={false}
         animate={{ width: `${pct}%` }}
         transition={reduced ? { duration: 0.15 } : { type: 'spring', stiffness: 90, damping: 18 }}
       />
+      {skin === 'segments' && <span className="xb-cells absolute inset-0" />}
     </div>
   )
 }

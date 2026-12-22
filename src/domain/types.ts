@@ -41,10 +41,13 @@ export interface Quest {
   dueDate?: string // YYYY-MM-DD local
   archived: boolean
   createdAt: string
+  minutes?: number // suggested duration (v3)
+  templateId?: string // library template it came from (v3)
 }
 
 export interface Completion {
   id: string
+  /** a quest id, or `tpl:<template>` (mission taken straight from the library), or `camp:<campaign>:<step>` */
   questId: string
   questTitle: string
   skillIds: string[]
@@ -55,7 +58,8 @@ export interface Completion {
   rec?: Recurrence // snapshot of the quest's recurrence (v2+)
 }
 
-export type BossArtKey = 'titan' | 'sloth' | 'guardian' | 'shade' | 'elite'
+export type BossArtKey = 'titan' | 'sloth' | 'guardian' | 'shade' | 'elite' | 'hydra' | 'golem' | 'siren' | 'wyrm' | 'moth'
+export type BossDifficulty = 'normal' | 'hard' | 'legend'
 export type BossObjective =
   | { type: 'completions'; target: number; skillId?: string } // N quest completions (optionally in one skill)
   | { type: 'oneoff'; target: number } // N one-off quests finished
@@ -73,6 +77,9 @@ export interface Boss {
   createdAt: string
   template?: string
   plus?: boolean
+  difficulty?: BossDifficulty // v3
+  phases?: number // v3; derived from the target when missing
+  weekly?: string // v3: week start of the weekly boss it came from
 }
 
 export interface ChallengeResult {
@@ -99,12 +106,63 @@ export interface Challenge {
   createdAt: string
   results: ChallengeResult[]
   transport: 'code' // future: 'realtime'
+  mode?: 'versus' | 'team' // v3; missing = versus
 }
 
-export interface Cosmetics {
-  theme: string
-  nova: string
+export type CosmeticSlot =
+  | 'theme' | 'nova' | 'form' | 'head' | 'face' | 'neck' | 'back' | 'fx' | 'idle'
+  | 'bg' | 'frame' | 'plate' | 'emblem' | 'title' | 'xpbar' | 'celebrate'
+
+export interface NovaColors { accent: string; accent2: string; body: string }
+
+/** What is equipped. Item keys per slot; '' = nothing in an optional slot. */
+export type Cosmetics = Record<CosmeticSlot, string> & { custom: NovaColors | null }
+
+export interface CampaignStep {
+  id: string
+  title: string
+  detail?: string
+  target: number // how many times it must be done
+  difficulty: Difficulty
 }
+/** A quest chain. Progress is derived from completions logged as `camp:<id>:<step>`. */
+export interface Campaign {
+  id: string
+  title: string
+  description: string
+  icon: string
+  color: string
+  skillId?: string
+  steps: CampaignStep[]
+  template?: string
+  createdAt: string
+}
+
+export type NodeGoal = { type: 'sessions'; n: number } | { type: 'level'; n: number } | { type: 'check' }
+export interface TreeNode {
+  id: string
+  title: string
+  detail?: string
+  icon: string
+  x: number // column 0..4
+  y: number // row
+  parents: string[]
+  goal: NodeGoal
+}
+export interface SkillTree {
+  name: string
+  template?: string
+  nodes: TreeNode[]
+  /** node id -> when the player claimed it */
+  unlocked: Record<string, string>
+}
+
+export interface Mission { id: string; kind: 'quest' | 'template'; ref: string }
+export interface MissionDay { date: string; items: Mission[]; skipped: string[] }
+export type Workload = 'light' | 'steady' | 'full'
+export interface Prefs { workload: Workload; interests: string[] }
+export interface Goals { dailyQuests: number; weeklyDays: number; weeklyXp: number }
+export interface Purchase { item: string; coins: number; at: string }
 
 export interface GameState {
   schemaVersion: number
@@ -118,4 +176,22 @@ export interface GameState {
   cosmetics: Cosmetics
   plusDemo: boolean
   seenBadges: string[]
+  // ---- v3: Odyssey ----
+  campaigns: Record<string, Campaign>
+  trees: Record<string, SkillTree> // by skill id
+  missions: MissionDay | null
+  /** mission rewards already paid, key -> coins */
+  claims: Record<string, number>
+  purchases: Purchase[]
+  /** items owned for good once earned or bought (`slot:key`) */
+  unlocked: string[]
+  /** owned items the player has not looked at yet */
+  fresh: string[]
+  /** rest days bridge a streak: they never break it and never count towards it */
+  restDays: string[]
+  prefs: Prefs
+  goals: Goals
+  mapAt: string
+  /** one-time hints already dismissed */
+  notes: string[]
 }
